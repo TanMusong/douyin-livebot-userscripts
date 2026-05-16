@@ -1,0 +1,43 @@
+import { buildGiftPrompt } from '../ai/prompt-builder';
+import { loadConfig } from '../config/store';
+import { CooldownService } from '../core/cooldown';
+import { AIService } from '../services/ai.service';
+import { ChatService } from '../services/chat.service';
+import { Module } from '../shared/modules';
+import type { BotGiftEvent } from '../types/chat';
+import { getRandomEmoji, likeEmojis } from '../utils/emoji';
+import { log } from '../utils/logger';
+
+export class GiftHandler {
+	public constructor(
+		private readonly cooldownService: CooldownService,
+		private readonly aiService: AIService,
+		private readonly chatService: ChatService,
+	) { }
+
+	public async handle(event: BotGiftEvent): Promise<void> {
+		const cfg = loadConfig();
+		if (!cfg.thankGiftMessage) return;
+		const remaining = this.cooldownService.check(Module.GIFT, event.username, cfg.thankGiftMessageCooldown, event.gift);
+		if (remaining > 0) {
+			log.trace(Module.GIFT, `用户 ${event.username} 礼物 ${event.gift} 冷却剩余${remaining.toFixed(2)}秒，忽略本次礼物消息`);
+			return;
+		}
+		if (cfg.aiEnabled) {
+			await this.sendAiThankGift(event.username, event.gift, event.count);
+			return;
+		}
+		await this.chatService.send(`感谢 ${event.username} 的送出的${event.count}个${event.gift}${getRandomEmoji(likeEmojis)}`, Module.GIFT);
+	}
+
+	private async sendAiThankGift(username: string, gift: string, count: number): Promise<void> {
+		const prompt = buildGiftPrompt(username, gift, count);
+
+		try {
+			const reply = await this.aiService.chat(prompt, Module.GIFT);
+			await this.chatService.send(reply, Module.GIFT);
+		} catch (error) {
+			log.error(Module.GIFT, 'AI礼物消息回复生成失败', error);
+		}
+	}
+}

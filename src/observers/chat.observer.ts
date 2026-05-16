@@ -1,0 +1,63 @@
+import { parseChatEvent } from '../platform/douyin/parser';
+import { CHATROOM_ID, CHAT_LIST_QUERY } from '../platform/douyin/selectors';
+import { Module } from '../shared/modules';
+import type { BotChatEvent } from '../types/chat';
+import { log } from '../utils/logger';
+
+import { loadConfig } from '../config/store';
+
+export class ChatObserver {
+
+	private lastHandlerId = -1;
+
+	public constructor() { }
+
+	public observe(callback: (event: BotChatEvent) => void): void {
+		const chatContainer = document.getElementById(CHATROOM_ID);
+		if (!chatContainer) {
+			window.setTimeout(() => this.observe(callback), 1000);
+			return;
+		}
+
+		const chatLists = chatContainer.querySelectorAll(CHAT_LIST_QUERY);
+		if (chatLists.length < 1) {
+			window.setTimeout(() => this.observe(callback), 1000);
+			return;
+		}
+
+		const messageList = chatLists[0];
+		const observer = new MutationObserver((mutations) => {
+			for (const mutation of mutations) {
+				if (mutation.type !== 'childList') {
+					continue;
+				}
+
+				for (const node of mutation.addedNodes) {
+					if (!(node instanceof HTMLElement)) {
+						continue;
+					}
+
+					const index = Number(node.getAttribute('data-index') ?? -1);
+					if (index < this.lastHandlerId) {
+						continue;
+					}
+					this.lastHandlerId = index;
+					const robotName = loadConfig().robotName;
+					const event = parseChatEvent(node, robotName);
+					if (!event) {
+						continue;
+					}
+					log.info(Module.CHAT, `捕获到${event.type}消息, 用户: ${event.username}, 消息: ${event.message}`);
+					callback(event);
+				}
+			}
+		});
+
+		observer.observe(messageList, {
+			childList: true,
+			subtree: true,
+		});
+
+		log.info(Module.CHAT, '对话消息监听器已启动');
+	}
+}

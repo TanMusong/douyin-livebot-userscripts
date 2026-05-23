@@ -9,6 +9,9 @@ import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
 
 export class WelcomeHandler {
+
+  private recentWelcomeReplies: string[] = [];
+
   public constructor(
     private readonly cooldownService: CooldownService,
     private readonly aiService: AIService,
@@ -48,9 +51,11 @@ export class WelcomeHandler {
   }
 
   private async sendAiWelcome(username: string, type: 'fans' | 'guest'): Promise<void> {
-    const prompt = buildWelcomePrompt(username, type);
+    const prompt = buildWelcomePrompt(username, type, this.recentWelcomeReplies);
     try {
       const reply = await this.aiService.chat(prompt, Module.ENTER);
+      this.recentWelcomeReplies.push(reply);
+      this.recentWelcomeReplies = this.recentWelcomeReplies.slice(-5);
       await this.chatService.send(reply, Module.ENTER);
     } catch (error) {
       log.error(Module.ENTER, 'AI进入消息回复生成失败', error);

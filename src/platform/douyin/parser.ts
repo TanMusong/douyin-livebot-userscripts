@@ -95,32 +95,36 @@ export function parseGiftEvent(
 	node: HTMLElement,
 ): BotGiftEvent | undefined {
 	try {
-		// console.log(`尝试解析礼物事件，节点内容：${node.outerHTML}`);
 
-		// 第一步：查找包含"送"的元素（通常是 H1X5W105）
-		const sendTextElement = Array.from(node.querySelectorAll<HTMLElement>('div, span')).find(
-			(el) => (el.textContent ?? '').includes('送'),
-		);
+		// 第一步：在节点内查找礼物信息容器 w7ExHwcb
+		const giftContainer = node.querySelector<HTMLElement>('.w7ExHwcb');
+		if (!giftContainer) {
+			return undefined;
+		}
+
+		// 第二步：从容器中查找用户名（P8WJFHfQ 类）
+		const usernameElement = giftContainer.querySelector('[class*="P8WJFHfQ"]');
+		const username = usernameElement?.textContent?.trim();
+		if (!username) {
+			return undefined;
+		}
+
+		// 第三步：从容器中查找礼物信息元素（H1X5W105 类）
+		const sendTextElement = giftContainer.querySelector('[class*="H1X5W105"]');
 		if (!sendTextElement) {
 			return undefined;
 		}
 
-		// 第二步：从"送"所在元素中提取礼物名（应在其直接 span 子元素中）
+		// 第四步：从礼物信息中提取礼物名（直接子 span）
 		const giftSpan = sendTextElement.querySelector('span');
 		const gift = giftSpan?.textContent?.trim();
 		if (!gift) {
 			return undefined;
 		}
 
-		// 第三步：向上查找用户名（应在 P8WJFHfQ 类名的 div 中）
-		const usernameElement = node.querySelector('[class*="P8WJFHfQ"]');
-		const username = usernameElement?.textContent?.trim();
-		if (!username) {
-			return undefined;
-		}
-
-		// 第四步：查找数量（应在 PcBvEQw9 类名的 span 中，或格式为 "x数字"）
-		const countSpan = node.querySelector('[class*="PcBvEQw9"]');
+		// 第五步：查找数量（在 i2wdcJrD 容器中的 PcBvEQw9 span）
+		const countContainer = node.querySelector('[class*="i2wdcJrD"]');
+		const countSpan = countContainer?.querySelector('[class*="PcBvEQw9"]');
 		const countText = countSpan?.textContent?.trim();
 		const count = countText ? Number.parseInt(countText, 10) : 1;
 
@@ -136,36 +140,55 @@ export function parseGiftEvent(
 }
 
 
+/**
+ * 
+ * @param node <div data-index="11">
+	<div class="webcast-chatroom___item webcast-chatroom___item_new">
+		<div class="Cl4EfhXg webcast-chatroom___item-wrapper">
+			<div class="NkS2Invn"><span
+					style="cursor: pointer; display: inline-block; height: 20px; vertical-align: middle;"><span
+						class="eReAkD7x"><span class="uVbVarFF"><img alt=""
+								src="https://p11-webcast.douyinpic.com/img/webcast/buff_icon_20250808_42.webp~tplv-obj.image"
+								height="18"></span><span class="uVbVarFF"><img alt=""
+								src="https://p3-webcast.douyinpic.com/img/webcast/league_icon_level_8.webp~tplv-obj.image"
+								height="18"></span><span class="uVbVarFF">
+							<div class="Xcty2VKE"
+								style="border-image-source: url(&quot;https://p11-webcast.douyinpic.com/img/webcast/star_guard_advanced_badge_13_xmp.png~tplv-obj.image&quot;); border-image-slice: 0 28 0 60 fill; border-image-width: 0px 10px 0px 24px; height: 18px;">
+								<div class="Z4YbqCTb">提子酱</div>
+							</div>
+						</span><span class="uVbVarFF"><img alt=""
+								src="https://p3-webcast.douyinpic.com/img/webcast/subscribe_new_v3.png~tplv-obj.image"
+								height="18"></span></span></span><span class="v8LY0gZF">婕雨：</span><span
+					class="cL385mHb"><span class="_whhxXln" style="--hts-font-size: 20px;"><span
+							class="hts-live-text-user"
+							style="font-size: 14px; font-weight: 400; color: rgb(140, 231, 255);">@小助理</span><span
+							class="webcast-chatroom___content-with-emoji-text"> 你还在啊</span></span></span></div>
+		</div>
+	</div>
+</div>
+ * @param robotName 
+ * @returns 
+ */
 export function parseChatEvent(node: HTMLElement, robotName: string): BotChatEvent | undefined {
-	const text = node.textContent ?? '';
+	const messageNode = node.querySelector('[class*="cL385mHb"]');
+	const usernameNode = node.querySelector('[class*="v8LY0gZF"]');
+	const mentionNode = node.querySelector('[class*="hts-live-text-user"]');
+	const text = messageNode?.textContent ?? '';
+	const username = usernameNode?.textContent?.replace(/[:：\s]+$/, '').trim();
 
+	if (!username) {
+		return undefined;
+	}
 	switch (true) {
-		case text.includes(`@${robotName}`):
+		case mentionNode?.textContent?.includes(`@${robotName}`) ?? false:
 			{
-				const spans = node.querySelectorAll<HTMLSpanElement>('span');
-				let username = '';
-				for (const span of spans) {
-					const content = (span.textContent ?? '').trim();
-					if (content.includes('：') && !content.includes('@') && !content.includes(robotName)) {
-						username = content.replace(/：$/, '').replace(/:$/, '').trim();
-						break;
-					}
-				}
-
-				if (!username) {
-					return undefined;
-				}
-
 				const cleanedMessage = text
 					.replace(`@${robotName}`, '')
-					.replace(username, '')
 					.replace(/^[:：\s]+/, '')
 					.trim();
-
 				if (!cleanedMessage) {
 					return undefined;
 				}
-
 				return {
 					type: 'mention',
 					username,

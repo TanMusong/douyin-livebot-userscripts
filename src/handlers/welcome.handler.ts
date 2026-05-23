@@ -2,7 +2,7 @@ import { loadConfig } from '../config/store';
 import type { BotEnterEvent, BotHighLevelEnterEvent } from '../types/chat';
 import { getRandomEmoji, welcomeEmojis, highLevelWelcomeEmojis } from '../utils/emoji';
 import { buildWelcomePrompt } from '../ai/prompt-builder';
-import { CooldownService } from '../core/cooldown';
+import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { log } from '../utils/logger';

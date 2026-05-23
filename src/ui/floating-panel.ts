@@ -1,4 +1,4 @@
-import type { UIManager } from './index';
+import type { UIManager } from './ui-manager';
 
 export interface PanelState {
   left: number;

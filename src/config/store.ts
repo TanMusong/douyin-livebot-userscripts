@@ -1,5 +1,5 @@
 import type { IConfig } from './types';
-import { config as defaultConfig } from './index';
+import { config as defaultConfig } from './defaults';
 
 const STORAGE_KEY = 'livebot_config_v1';
 

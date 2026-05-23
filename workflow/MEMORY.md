@@ -111,8 +111,8 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 
 ### 未完成功能
 
-- 当前 workflow 任务列表存在 3 个 pending 任务：目录与文件命名优化、配置敏感信息剥离、UI 表现重新设计。
-- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 0` 指向的任务 1。
+- 当前 workflow 任务列表中任务 1 已完成，仍存在 2 个 pending 任务：配置敏感信息剥离、UI 表现重新设计。
+- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 1` 指向的任务 2。
 - 后续业务需求可以通过追加任务列表或重新生成任务列表进入 workflow。
 
 ### 当前开发重点
@@ -129,6 +129,8 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 
 ### 2026-05-23
 
+- 完成任务 1：优化职责不清晰的文件命名，涉及 `src/config/defaults.ts`、`src/core/cooldown.service.ts`、`src/handlers/mention.handler.ts`、`src/ui/ui-manager.ts` 及相关 import 更新。
+- 重要决策：目录与命名优化仅做职责清晰化，不改变 Bot 编排、配置体系、消息发送链路或 UI 行为。
 - 更新 workflow 规则：长期有效的实际操作或设计差异应适时回写相关文档。
 - 更新 workflow 规则：追加任务列表时不修改当前任务进度、不清空列表，仅追加新任务。
 - 更新 workflow 规则：根据模糊需求生成任务时，单个需求可拆分为单条或多条任务，AI 可补全必要的重要任务。

@@ -179,7 +179,7 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 0
+Current Task Index: 1
 
 Status: pending
 
@@ -189,13 +189,13 @@ Last Updated: 2026-05-23
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前下一项可执行任务为任务 1。
+- 当前下一项可执行任务为任务 2。
 
 ## 4. 任务列表
 
 ### 1. 检查并优化项目目录及文件命名
 
-Status: pending
+Status: completed
 
 目标：
 
@@ -234,6 +234,15 @@ Status: pending
 - 只能执行命名和目录组织层面的最小必要优化。
 - 禁止借此任务重写架构、重写 UI 或调整业务逻辑。
 - 若工作区存在未提交代码，必须按执行前规则终止。
+
+完成记录：
+
+- 将默认配置文件从 `src/config/index.ts` 重命名为 `src/config/defaults.ts`。
+- 将冷却服务文件从 `src/core/cooldown.ts` 重命名为 `src/core/cooldown.service.ts`。
+- 将 @ 回复处理器从 `src/handlers/at.handler.ts` / `AtHandler` 重命名为 `src/handlers/mention.handler.ts` / `MentionHandler`。
+- 将 UI 管理入口从 `src/ui/index.ts` 重命名为 `src/ui/ui-manager.ts`。
+- 已同步更新所有 import 路径。
+- 已执行 `npm run build`，构建通过。
 
 ### 2. 剥离本地测试配置并移除敏感信息
 

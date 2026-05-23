@@ -1,6 +1,6 @@
 import { LogLevel } from '../shared/log-types';
 import { FloatingPanel } from './floating-panel';
-import type { UIManager } from './index';
+import type { UIManager } from './ui-manager';
 
 type LogModule = '进入' | '点赞' | '礼物' | '聊天' | null;
 

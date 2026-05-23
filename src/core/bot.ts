@@ -1,4 +1,4 @@
-import { AtHandler } from '../handlers/at.handler';
+import { MentionHandler } from '../handlers/mention.handler';
 import { GiftHandler } from '../handlers/gift.handler';
 import { LikeHandler } from '../handlers/like.handler';
 import { WelcomeHandler } from '../handlers/welcome.handler';
@@ -14,7 +14,7 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { CooldownService } from './cooldown';
+import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
 
 export class Bot {
@@ -32,7 +32,7 @@ export class Bot {
 		this.aiService,
 		this.chatService,
 	);
-	private readonly atHandler = new AtHandler(
+	private readonly mentionHandler = new MentionHandler(
 		this.aiService,
 		this.chatService,
 	);
@@ -51,7 +51,7 @@ export class Bot {
 		this.eventBus.on('enter', this.welcomeHandler.handleEnter.bind(this.welcomeHandler));
 		this.eventBus.on('highLevelEnter', this.welcomeHandler.handleHighLevelEnter.bind(this.welcomeHandler));
 		this.eventBus.on('like', this.likeHandler.handle.bind(this.likeHandler));
-		this.eventBus.on('mention', this.atHandler.handle.bind(this.atHandler));
+		this.eventBus.on('mention', this.mentionHandler.handle.bind(this.mentionHandler));
 		this.eventBus.on('gift', this.giftHandler.handle.bind(this.giftHandler));
 	}
 

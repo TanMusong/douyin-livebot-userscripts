@@ -1,6 +1,6 @@
 import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
-import type { UIManager } from './index';
+import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
 import { loadConfig, saveConfigKey } from '../config/store';
 import type { IConfig } from '../config/types';

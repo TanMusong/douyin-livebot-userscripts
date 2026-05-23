@@ -1,4 +1,4 @@
-import { inspector } from '../ui';
+import { inspector } from '../ui/ui-manager';
 import { Module } from '../shared/modules';
 import { LogLevel } from '../shared/log-types';
 

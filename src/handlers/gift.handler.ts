@@ -1,6 +1,6 @@
 import { buildGiftPrompt } from '../ai/prompt-builder';
 import { loadConfig } from '../config/store';
-import { CooldownService } from '../core/cooldown';
+import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { Module } from '../shared/modules';

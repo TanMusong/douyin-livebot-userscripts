@@ -66,7 +66,7 @@ Last Updated: 2026-05-23
 
 - 新增抖音平台相关代码优先放入 `src/platform/douyin/`。
 - 新增事件类型必须同步 `src/types/event.ts`，并由 observer 与 handler 共享。
-- 新增配置项必须同步 `src/config/types.ts`、`src/config/index.ts`、`src/config/schema.ts` 和使用方。
+- 新增配置项必须同步 `src/config/types.ts`、`src/config/defaults.ts`、`src/config/schema.ts` 和使用方。
 - 新增 UI 面板应继承或复用 `FloatingPanel`，并通过 `UIManager` 管理。
 - 不允许为了单个需求创建横跨多个领域的 `misc`、`common2`、`helpers2` 目录。
 

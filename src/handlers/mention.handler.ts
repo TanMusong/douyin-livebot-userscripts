@@ -6,7 +6,7 @@ import { Module } from '../shared/modules';
 import type { BotMentionEvent } from '../types/chat';
 import { log } from '../utils/logger';
 
-export class AtHandler {
+export class MentionHandler {
 	public constructor(
 		private readonly aiService: AIService,
 		private readonly chatService: ChatService,

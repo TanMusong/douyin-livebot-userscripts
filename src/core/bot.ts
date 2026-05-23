@@ -10,6 +10,7 @@ import { LikeObserver } from '../observers/like.observer';
 import { CHATROOM_SELECTOR } from '../platform/douyin/selectors';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
+import { ReplyService } from '../services/reply.service';
 import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
@@ -22,24 +23,29 @@ export class Bot {
 	private readonly cooldownService = new CooldownService();
 	private readonly aiService = new AIService();
 	private readonly chatService = new ChatService();
+	private readonly replyService = new ReplyService();
 	private readonly welcomeHandler = new WelcomeHandler(
 		this.cooldownService,
 		this.aiService,
 		this.chatService,
+		this.replyService,
 	);
 	private readonly likeHandler = new LikeHandler(
 		this.cooldownService,
 		this.aiService,
 		this.chatService,
+		this.replyService,
 	);
 	private readonly mentionHandler = new MentionHandler(
 		this.aiService,
 		this.chatService,
+		this.replyService,
 	);
 	private readonly giftHandler = new GiftHandler(
 		this.cooldownService,
 		this.aiService,
 		this.chatService,
+		this.replyService,
 	);
 	private readonly enterObserver = new EnterObserver();
 	private readonly highLevelObserver = new HighLevelObserver();

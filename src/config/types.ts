@@ -4,6 +4,7 @@ export interface IConfig {
 	aiModel: string;
 	aiApiUrl: string;
 	aiApiKey: string;
+	nonAiReplies: NonAiReplyConfig;
 	welcomeMessage: boolean;
 	welcomeMessageCooldown: number;
 	highLevelUserWelcomeMessage: boolean;
@@ -13,6 +14,14 @@ export interface IConfig {
 	aiChat: boolean;
 	thankGiftMessage: boolean;
 	thankGiftMessageCooldown: number;
+}
+
+export interface NonAiReplyConfig {
+	welcome: string;
+	highLevelWelcome: string;
+	like: string;
+	gift: string;
+	mention: string;
 }
 
 export interface IStreamerInfo {

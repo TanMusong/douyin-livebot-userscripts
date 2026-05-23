@@ -3,9 +3,9 @@ import { loadConfig } from '../config/store';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
+import { ReplyService } from '../services/reply.service';
 import { Module } from '../shared/modules';
 import type { BotLikeEvent } from '../types/chat';
-import { getRandomEmoji, likeEmojis } from '../utils/emoji';
 import { log } from '../utils/logger';
 
 export class LikeHandler {
@@ -13,6 +13,7 @@ export class LikeHandler {
 		private readonly cooldownService: CooldownService,
 		private readonly aiService: AIService,
 		private readonly chatService: ChatService,
+		private readonly replyService: ReplyService,
 	) { }
 
 	public async handle(event: BotLikeEvent): Promise<void> {
@@ -27,7 +28,7 @@ export class LikeHandler {
 			await this.sendAiLike(event.username);
 			return;
 		}
-		await this.chatService.send(`感谢 ${event.username} 的点赞${getRandomEmoji(likeEmojis)}`, Module.LIKE);
+		await this.chatService.send(this.replyService.buildLike(event.username, cfg), Module.LIKE);
 	}
 
 	private async sendAiLike(username: string): Promise<void> {

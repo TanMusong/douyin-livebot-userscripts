@@ -1,10 +1,10 @@
 import { loadConfig } from '../config/store';
 import type { BotEnterEvent, BotHighLevelEnterEvent } from '../types/chat';
-import { getRandomEmoji, welcomeEmojis, highLevelWelcomeEmojis } from '../utils/emoji';
 import { buildWelcomePrompt } from '../ai/prompt-builder';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
+import { ReplyService } from '../services/reply.service';
 import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
 
@@ -13,6 +13,7 @@ export class WelcomeHandler {
     private readonly cooldownService: CooldownService,
     private readonly aiService: AIService,
     private readonly chatService: ChatService,
+    private readonly replyService: ReplyService,
   ) { }
 
   public async handleEnter(event: BotEnterEvent): Promise<void> {
@@ -29,7 +30,7 @@ export class WelcomeHandler {
       return;
     }
 
-    await this.chatService.send(`欢迎 ${event.username} 进入直播间${getRandomEmoji(welcomeEmojis)}`, Module.ENTER);
+    await this.chatService.send(this.replyService.buildWelcome(event.username, cfg), Module.ENTER);
   }
 
   public async handleHighLevelEnter(event: BotHighLevelEnterEvent): Promise<void> {
@@ -43,7 +44,7 @@ export class WelcomeHandler {
       await this.sendAiWelcome(event.username, 'fans');
       return;
     }
-    await this.chatService.send(`欢迎 ${event.username} 进入直播间${getRandomEmoji(highLevelWelcomeEmojis)}`, Module.ENTER);
+    await this.chatService.send(this.replyService.buildHighLevelWelcome(event.username, cfg), Module.ENTER);
   }
 
   private async sendAiWelcome(username: string, type: 'fans' | 'guest'): Promise<void> {

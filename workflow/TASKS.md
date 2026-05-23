@@ -179,7 +179,7 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 0
+Current Task Index: 1
 
 Status: pending
 
@@ -189,13 +189,13 @@ Last Updated: 2026-05-23
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前下一项可执行任务为任务 1。
+- 当前下一项可执行任务为任务 2。
 
 ## 4. 任务列表
 
 ### 1. 抽离非 AI 回复服务与回复配置模型
 
-Status: pending
+Status: completed
 
 目标：
 
@@ -228,6 +228,15 @@ Status: pending
 - 禁止在 handler 中继续新增硬编码回复模板。
 - 禁止绕过 `ChatService` 发送消息。
 - 禁止在本任务中重做设置 UI。
+
+完成记录：
+
+- 新增 `src/services/reply.service.ts`，集中生成 AI 关闭状态下的欢迎、高等级欢迎、点赞、礼物和 @ 回复。
+- 新增 `NonAiReplyConfig` 与 `IConfig.nonAiReplies` 配置模型。
+- 默认配置新增安全可运行的非 AI 回复模板，支持 `{username}`、`{gift}`、`{count}`、`{emoji}` 占位符。
+- `WelcomeHandler`、`LikeHandler`、`GiftHandler`、`MentionHandler` 已改为通过 `ReplyService` 生成非 AI 回复。
+- 原有 `ChatService.send` 发送链路、冷却逻辑和 AI 开启路径保持不变。
+- 已执行 `npm run build`，构建通过。
 
 ### 2. 实现总开关与动态监听生命周期
 

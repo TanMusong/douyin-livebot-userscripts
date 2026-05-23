@@ -3,9 +3,9 @@ import { loadConfig } from '../config/store';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
+import { ReplyService } from '../services/reply.service';
 import { Module } from '../shared/modules';
 import type { BotGiftEvent } from '../types/chat';
-import { getRandomEmoji, likeEmojis } from '../utils/emoji';
 import { log } from '../utils/logger';
 
 export class GiftHandler {
@@ -13,6 +13,7 @@ export class GiftHandler {
 		private readonly cooldownService: CooldownService,
 		private readonly aiService: AIService,
 		private readonly chatService: ChatService,
+		private readonly replyService: ReplyService,
 	) { }
 
 	public async handle(event: BotGiftEvent): Promise<void> {
@@ -27,7 +28,7 @@ export class GiftHandler {
 			await this.sendAiThankGift(event.username, event.gift, event.count);
 			return;
 		}
-		await this.chatService.send(`感谢 ${event.username} 的送出的${event.count}个${event.gift}${getRandomEmoji(likeEmojis)}`, Module.GIFT);
+		await this.chatService.send(this.replyService.buildGift(event.username, event.gift, event.count, cfg), Module.GIFT);
 	}
 
 	private async sendAiThankGift(username: string, gift: string, count: number): Promise<void> {

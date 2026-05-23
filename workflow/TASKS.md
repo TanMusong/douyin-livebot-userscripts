@@ -179,9 +179,9 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 3
+Current Task Index: 0
 
-Status: completed
+Status: pending
 
 Last Updated: 2026-05-23
 
@@ -189,151 +189,326 @@ Last Updated: 2026-05-23
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前任务列表已全部完成。
+- 当前下一项可执行任务为任务 1。
 
 ## 4. 任务列表
 
-### 1. 检查并优化项目目录及文件命名
+### 1. 抽离非 AI 回复服务与回复配置模型
 
-Status: completed
+Status: pending
 
 目标：
 
-- 全面检查当前项目目录结构、文件命名、模块归属和导入路径。
-- 识别与当前 LiveBot 架构不一致、命名不清晰、职责归属模糊或可维护性较差的目录与文件。
-- 在不改变业务行为的前提下执行必要的命名或目录优化。
-- 更新所有受影响的 import/export 路径，保证构建通过。
-- 若某些命名看似可优化但会造成较大迁移风险，必须记录判断，不做无意义重构。
+- 将 AI 关闭状态下的硬编码回复从各 handler 中抽离为独立服务。
+- 为欢迎、点赞、礼物、@ 回复等非 AI 回复内容建立可配置的数据结构。
+- 保留现有 AI 开启时的回复路径，不改变 `AIService`、prompt builder 和消息发送链路。
+- 为后续设置界面编辑非 AI 回复内容提供稳定配置字段。
 
 影响模块：
 
-- `workflow/TASKS.md`
-- `workflow/MEMORY.md`
-- `src/`
-- `src/core/`
+- `src/config/types.ts`
+- `src/config/defaults.ts`
+- `src/config/store.ts`
 - `src/handlers/`
-- `src/observers/`
-- `src/platform/douyin/`
 - `src/services/`
-- `src/config/`
-- `src/ui/`
-- `src/types/`
-- `src/utils/`
-- `src/shared/`
+- `src/ai/prompt-builder.ts`（仅在必要时读取上下文，不应重写）
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
 
 预期结果：
 
-- 项目目录和文件命名更贴合现有分层职责。
-- 不引入业务行为变化。
-- 不擅自改变 `Bot` 编排、平台适配层、消息发送链路或配置体系。
-- 所有路径引用已同步更新。
+- 新增或复用一个明确的非 AI 回复服务，例如 `ReplyService`。
+- handler 在 AI 关闭或不适用 AI 时，通过该服务生成回复。
+- 非 AI 回复内容可由配置驱动，默认值安全、可运行。
+- 原有冷却、队列和 `ChatService.send` 发送链路保持不变。
 - `npm run build` 通过。
 
 执行约束：
 
-- 只能执行命名和目录组织层面的最小必要优化。
-- 禁止借此任务重写架构、重写 UI 或调整业务逻辑。
-- 若工作区存在未提交代码，必须按执行前规则终止。
+- 禁止在 handler 中继续新增硬编码回复模板。
+- 禁止绕过 `ChatService` 发送消息。
+- 禁止在本任务中重做设置 UI。
 
-完成记录：
+### 2. 实现总开关与动态监听生命周期
 
-- 将默认配置文件从 `src/config/index.ts` 重命名为 `src/config/defaults.ts`。
-- 将冷却服务文件从 `src/core/cooldown.ts` 重命名为 `src/core/cooldown.service.ts`。
-- 将 @ 回复处理器从 `src/handlers/at.handler.ts` / `AtHandler` 重命名为 `src/handlers/mention.handler.ts` / `MentionHandler`。
-- 将 UI 管理入口从 `src/ui/index.ts` 重命名为 `src/ui/ui-manager.ts`。
-- 已同步更新所有 import 路径。
-- 已执行 `npm run build`，构建通过。
-
-### 2. 剥离本地测试配置并移除敏感信息
-
-Status: completed
+Status: pending
 
 目标：
 
-- 检查项目中所有配置、默认值、示例值、构建配置、脚本和文档中的敏感信息。
-- 将真实或疑似敏感配置剥离为本地测试配置，不进入可提交源码。
-- 建立安全的配置分层：源码只保留安全默认值、类型定义和必要的本地配置示例。
-- 保证 AI API Key、真实接口地址、直播间私有信息、账号相关信息等不会被硬编码在项目源码中。
-- 保持 Tampermonkey 运行时配置仍可通过设置面板或本地存储正常使用。
+- 添加脚本总开关，脚本每次开始执行时总开关永远为关闭状态。
+- 总开关关闭时，不进行任何直播间事件监听。
+- 总开关关闭时，必须移除已经注册的监听与 observer。
+- 支持运行时动态打开和关闭总开关。
+- 支持总开关关闭时继续调整其他设置。
+- 优化功能模块开关：模块关闭时不监听对应 DOM，不处理对应事件，并移除已注册监听。
+- 支持功能模块开关动态调整。
 
 影响模块：
 
-- `workflow/TASKS.md`
+- `src/core/bot.ts`
+- `src/core/event-bus.ts`
+- `src/observers/`
+- `src/config/types.ts`
+- `src/config/defaults.ts`
+- `src/config/store.ts`
+- `src/shared/modules.ts`
 - `workflow/MEMORY.md`
-- `.gitignore`
-- `src/config/`
-- `src/services/ai.service.ts`
-- `vite.config.ts`
-- 项目根目录中可能存在的本地配置文件
-- 文档中可能出现的配置说明
+- `workflow/TASKS.md`
 
 预期结果：
 
-- 源码中不包含真实敏感信息。
-- 本地测试配置与可提交默认配置边界清晰。
-- 本地私有配置文件被 `.gitignore` 排除。
-- 配置类型、默认值、设置面板 schema 和运行时读取逻辑保持一致。
+- Bot 具备 start/stop 或等价生命周期能力。
+- observer 具备可释放的 `disconnect` 或等价清理能力。
+- 总开关默认不持久化为开启；脚本启动时必须强制关闭。
+- 模块开关变化能动态启停对应监听，不需要刷新页面。
+- 未启用功能不产生 DOM 监听和业务事件。
 - `npm run build` 通过。
 
 执行约束：
 
-- 禁止删除用户运行时所需的配置能力。
-- 禁止把敏感信息移动到另一个仍会提交的文件中。
-- 禁止在日志中输出 AI API Key 或其他凭证。
-- 涉及配置结构调整时，必须同步更新 `MEMORY.md` 的长期约束。
+- 禁止通过“监听后忽略事件”替代“关闭时不监听”的要求。
+- 禁止在关闭功能后遗留 MutationObserver、timer 或事件监听器。
+- 禁止破坏 UI 安装，设置面板在总开关关闭时仍必须可用。
 
-完成记录：
+### 3. 重构配置分类与功能设置结构
 
-- 将默认 AI 配置改为安全空值，默认关闭 AI 和自动回复开关。
-- 新增 `.env.example`，本地测试值通过未提交的 `.env.local` 提供。
-- `.gitignore` 已忽略 `.env`、`.env.*`、`local.config.*`、`live-snapshot*.html` 和 `*.snapshot.html`，并保留 `.env.example` 可提交。
-- 删除包含账号、直播间、签名和页面快照信息的 `live-snapshot.html`。
-- `AIService` 在 AI URL、Key 或模型缺失时安全跳过调用，不输出凭证。
-- 已执行敏感字符串扫描和 `npm run build`，验证通过。
-
-### 3. 重新设计 UI 表现
-
-Status: completed
+Status: pending
 
 目标：
 
-- 基于当前 LiveBot 页面内悬浮工具 UI，重新设计设置面板、日志面板、最小化按钮和面板交互表现。
-- 提升信息层级、可读性、控件一致性和直播间页面中的可用性。
-- 保留现有 UI 功能：安装、拖拽、缩放、最小化、z-index 管理、设置读取与保存、日志展示。
-- 根据当前原生 DOM + 内联样式实现方式完成可运行代码，不引入大型前端框架。
-- 优先沉淀可复用的 UI 样式辅助函数或局部组件，减少重复内联样式，但不得做超出 UI 范围的架构重构。
+- 将设置界面分类项改为：常规、功能、AI、关于。
+- 重新归类现有配置项。
+- 功能设置界面按模块分类排序，例如欢迎、高等级欢迎、点赞、礼物、@ 回复。
+- 冷却时间展示和编辑单位从毫秒改为秒。
+- 未启用的功能不显示该功能的相关细项设置。
+- 添加关闭 AI 状态下回复内容的设置项。
 
 影响模块：
 
-- `workflow/TASKS.md`
-- `workflow/MEMORY.md`
-- `src/ui/`
 - `src/config/schema.ts`
-- 必要时涉及 `src/shared/log-types.ts`
-- 必要时涉及 `src/utils/dom.ts`
+- `src/config/types.ts`
+- `src/config/defaults.ts`
+- `src/ui/settings-panel.ts`
+- `src/services/`
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
 
 预期结果：
 
-- UI 视觉表现完成重新设计，整体风格统一。
-- 设置面板控件状态清晰，配置项仍能正常保存。
-- 日志面板信息可扫描，不因高频日志造成明显视觉混乱。
-- 最小化按钮和多个面板之间不互相遮挡。
-- UI 不影响抖音直播间页面主要内容交互。
+- 设置 schema 明确支持四个顶级分类。
+- 功能分类下按模块组织开关、冷却秒数、非 AI 回复内容等配置。
+- 冷却秒数在 UI 中编辑，写入存储时保持内部单位一致或有明确转换。
+- 功能关闭时，该功能相关设置行隐藏。
+- 所有配置读取、保存、默认值和类型保持一致。
 - `npm run build` 通过。
 
 执行约束：
 
-- 禁止删除现有设置项或日志能力。
-- 禁止改变业务 handler、observer、AI 调用或消息发送逻辑。
-- 禁止引入 React、Vue、Svelte 等框架，除非用户另行确认。
-- 若需要新增视觉资源，必须说明来源并保证构建可用。
+- 禁止删除已有配置能力。
+- 禁止让 UI 展示单位与实际存储单位不一致且无转换。
+- 禁止在本任务中实现复杂保存拦截或 AI 测试逻辑；只完成分类和字段结构。
 
-完成记录：
+### 4. 添加设置保存流程与未保存关闭警告
 
-- 新增 `src/ui/styles.ts`，统一 UI 主题色、按钮、输入框和选择器样式。
-- 重设计悬浮面板外观：8px 圆角、深色工具面板、暖色强调边框、紧凑 header 和 resize 手柄。
-- 重设计设置面板：左侧导航、右侧设置行、输入框、按钮、checkbox 和 range 控件样式统一。
-- 重设计日志面板：筛选工具栏、日志条目卡片化、按日志等级显示左侧色条，保留自动跟随和清空能力。
-- 重设计最小化按钮：贴边按钮改为统一主题、圆角和阴影。
-- 未改变业务 handler、observer、AI 调用、消息发送和配置存储逻辑。
-- 已执行 `npm run build`，构建通过。
+Status: pending
+
+目标：
+
+- 设置界面从“修改即保存”改为明确保存逻辑。
+- 修改设置后标记为未保存状态。
+- 未保存时点击关闭或尝试关闭设置面板，需要给出警告。
+- 用户确认放弃后可关闭；取消时保留设置面板和未保存内容。
+- 保存成功后同步配置存储，并刷新运行时订阅。
+
+影响模块：
+
+- `src/ui/settings-panel.ts`
+- `src/ui/floating-panel.ts`
+- `src/config/store.ts`
+- `src/config/schema.ts`
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
+
+预期结果：
+
+- 设置面板有清晰的保存/取消或等价流程。
+- 未保存状态在 UI 中可见。
+- 关闭未保存设置会提示用户，不会静默丢失修改。
+- 保存后配置订阅正常触发，动态开关能得到更新。
+- `npm run build` 通过。
+
+执行约束：
+
+- 禁止破坏总开关关闭时仍可调整设置的要求。
+- 禁止把敏感 AI Key 输出到日志或警告文案。
+
+### 5. 添加 AI 设置测试与保存门禁
+
+Status: pending
+
+目标：
+
+- 在 AI 设置中添加测试功能。
+- AI 配置未测试通过时，不允许保存 AI 设置。
+- AI URL、模型、Key 或相关参数变化后，测试状态必须失效。
+- 测试请求必须使用当前待保存表单值，而不是旧的已保存配置。
+- 测试结果需要在设置面板中给出明确状态反馈。
+
+影响模块：
+
+- `src/ui/settings-panel.ts`
+- `src/services/ai.service.ts`
+- `src/config/types.ts`
+- `src/config/schema.ts`
+- `src/types/ai.ts`
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
+
+预期结果：
+
+- AI 设置区域提供测试按钮和状态展示。
+- 测试通过前无法保存 AI 分类中被修改的关键配置。
+- 测试失败不影响其他非 AI 设置保存，除非用户正在保存 AI 配置。
+- 测试日志不泄露 API Key。
+- `npm run build` 通过。
+
+执行约束：
+
+- 禁止把测试实现成固定假成功。
+- 禁止在高频路径触发 AI 测试。
+- 禁止将 AI 测试与自动回复发送混在一起。
+
+### 6. 重新设计设置 UI 为无圆角半透明科技风
+
+Status: pending
+
+目标：
+
+- 按新要求重新设计 UI：不使用圆角，界面半透明，增强科技感。
+- 替换或调整当前 6px/8px 圆角主题。
+- 可引入中国大陆可访问的图标或字体库；若引入，必须选择稳定可访问来源并提供 fallback。
+- 保持设置面板、日志面板、最小化按钮、保存流程、AI 测试状态和功能分类一致。
+
+影响模块：
+
+- `src/ui/styles.ts`
+- `src/ui/floating-panel.ts`
+- `src/ui/settings-panel.ts`
+- `src/ui/log-panel.ts`
+- `src/ui/minimized-button-manager.ts`
+- `workflow/STYLEGUIDE.md`
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
+
+预期结果：
+
+- UI 不使用圆角。
+- 面板整体半透明，具备更强科技工具感。
+- 图标/字体资源如被引入，不能阻塞基础 UI 渲染。
+- 文本不重叠，按钮和输入控件尺寸稳定。
+- `npm run build` 通过。
+
+执行约束：
+
+- 禁止引入大型前端框架。
+- 禁止为了视觉重写业务逻辑。
+- 禁止依赖不可访问资源导致 UI 空白或不可操作。
+
+### 7. 添加打赏按钮与礼物盒弹出动画
+
+Status: pending
+
+目标：
+
+- 在设置界面 tab 区左下角添加打赏按钮。
+- 点击打赏按钮时，在按钮位置弹出微信和支付宝转账二维码。
+- 当前使用两个假二维码占位。
+- 动画需要可爱、热情，表现为类似礼物盒打开效果，并弹出心形和星星。
+- 点击任意位置关闭弹层，并拦截本次点击，避免误触底层页面。
+
+影响模块：
+
+- `src/ui/settings-panel.ts`
+- `src/ui/styles.ts`
+- 必要时新增 `src/ui/donation-popover.ts`
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
+
+预期结果：
+
+- 打赏按钮位于设置 tab 区左下角。
+- 弹层定位来自按钮位置，不遮挡主要设置操作过久。
+- 微信和支付宝假二维码清晰可区分。
+- 礼物盒、心形、星星动画可运行且不会持续高频消耗性能。
+- 点击任意位置关闭时，本次点击不会传递到底层直播页面。
+- `npm run build` 通过。
+
+执行约束：
+
+- 禁止加载真实收款码。
+- 禁止使用远程不可控图片作为二维码占位。
+- 动画必须可关闭，不得留下事件监听器泄漏。
+
+### 8. 持久化窗口与最小化按钮位置
+
+Status: pending
+
+目标：
+
+- 最小化时左侧按钮可上下拖动。
+- 最小化按钮位置持久化。
+- 窗口位置和大小持久化。
+- 刷新或重新进入直播间后，面板和最小化按钮恢复到上次位置。
+- 位置恢复必须进行视口边界校正，避免窗口或按钮出现在屏幕外。
+
+影响模块：
+
+- `src/ui/floating-panel.ts`
+- `src/ui/minimized-button-manager.ts`
+- `src/ui/ui-manager.ts`
+- `src/config/store.ts` 或新增 UI 状态存储模块
+- `workflow/MEMORY.md`
+- `workflow/TASKS.md`
+
+预期结果：
+
+- 拖动面板、缩放面板、最小化和拖动最小化按钮后状态被持久化。
+- 最小化按钮左侧可上下拖动；若保留右侧吸附，必须明确并兼容旧行为。
+- 状态存储与业务配置分离或命名清晰。
+- 不影响设置保存流程和总开关逻辑。
+- `npm run build` 通过。
+
+执行约束：
+
+- 禁止把 UI 布局状态混入 AI Key 等敏感配置字段。
+- 禁止恢复到屏幕外导致 UI 不可访问。
+- 禁止在拖动过程中高频写入存储；应在拖动结束后保存。
+
+### 9. 全量集成验证与 workflow 状态收口
+
+Status: pending
+
+目标：
+
+- 对新配置、总开关、模块开关、非 AI 回复、AI 测试、设置保存、打赏弹层、UI 持久化做集成检查。
+- 修正前序任务中遗漏的类型、状态同步、文档不一致和边界问题。
+- 更新 `workflow/MEMORY.md`、`workflow/STYLEGUIDE.md` 和 `workflow/TASKS.md` 的最终状态。
+
+影响模块：
+
+- `src/`
+- `workflow/TASKS.md`
+- `workflow/MEMORY.md`
+- `workflow/STYLEGUIDE.md`
+
+预期结果：
+
+- 所有任务状态最终推进为 completed。
+- `npm run build` 通过。
+- 关键交互路径有明确验证记录。
+- workflow 文档与最终实现一致。
+
+执行约束：
+
+- 本任务只做集成修正和验证，不新增需求范围。
+- 若发现需要大范围返工，必须标记 blocked 并说明原因。

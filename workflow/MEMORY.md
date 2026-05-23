@@ -91,6 +91,9 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 ### 数据结构约束
 
 - 配置项必须同步更新 `IConfig`、默认配置、`configSchema` 和使用方。
+- 可提交默认配置不得包含真实 AI API Key、真实接口地址、真实主播信息或账号信息。
+- 本地测试配置通过 `.env.local` 提供，`.env.example` 只保留空值和占位字段。
+- 直播页面快照属于本地敏感调试资料，不得提交到仓库。
 - AI 请求/响应结构必须使用 `src/types/ai.ts` 中的类型或新增明确类型。
 - Bot 事件必须通过 `src/types/event.ts` 维护，observer 与 handler 的事件契约必须一致。
 - 新增模块名必须同步 `src/shared/modules.ts`，日志类型必须保持可识别。
@@ -111,8 +114,8 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 
 ### 未完成功能
 
-- 当前 workflow 任务列表中任务 1 已完成，仍存在 2 个 pending 任务：配置敏感信息剥离、UI 表现重新设计。
-- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 1` 指向的任务 2。
+- 当前 workflow 任务列表中任务 1 和任务 2 已完成，仍存在 1 个 pending 任务：UI 表现重新设计。
+- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 2` 指向的任务 3。
 - 后续业务需求可以通过追加任务列表或重新生成任务列表进入 workflow。
 
 ### 当前开发重点
@@ -129,6 +132,8 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 
 ### 2026-05-23
 
+- 完成任务 2：默认配置改为安全空值，新增 `.env.example`，忽略本地配置和直播快照，删除已提交的 `live-snapshot.html`。
+- 重要决策：AI 配置缺失时 `AIService` 必须安全跳过调用并记录非敏感日志，不得携带空凭证发起请求。
 - 完成任务 1：优化职责不清晰的文件命名，涉及 `src/config/defaults.ts`、`src/core/cooldown.service.ts`、`src/handlers/mention.handler.ts`、`src/ui/ui-manager.ts` 及相关 import 更新。
 - 重要决策：目录与命名优化仅做职责清晰化，不改变 Bot 编排、配置体系、消息发送链路或 UI 行为。
 - 更新 workflow 规则：长期有效的实际操作或设计差异应适时回写相关文档。

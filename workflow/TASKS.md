@@ -179,7 +179,7 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 1
+Current Task Index: 2
 
 Status: pending
 
@@ -189,7 +189,7 @@ Last Updated: 2026-05-23
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前下一项可执行任务为任务 2。
+- 当前下一项可执行任务为任务 3。
 
 ## 4. 任务列表
 
@@ -246,7 +246,7 @@ Status: completed
 
 ### 2. 剥离本地测试配置并移除敏感信息
 
-Status: pending
+Status: completed
 
 目标：
 
@@ -281,6 +281,15 @@ Status: pending
 - 禁止把敏感信息移动到另一个仍会提交的文件中。
 - 禁止在日志中输出 AI API Key 或其他凭证。
 - 涉及配置结构调整时，必须同步更新 `MEMORY.md` 的长期约束。
+
+完成记录：
+
+- 将默认 AI 配置改为安全空值，默认关闭 AI 和自动回复开关。
+- 新增 `.env.example`，本地测试值通过未提交的 `.env.local` 提供。
+- `.gitignore` 已忽略 `.env`、`.env.*`、`local.config.*`、`live-snapshot*.html` 和 `*.snapshot.html`，并保留 `.env.example` 可提交。
+- 删除包含账号、直播间、签名和页面快照信息的 `live-snapshot.html`。
+- `AIService` 在 AI URL、Key 或模型缺失时安全跳过调用，不输出凭证。
+- 已执行敏感字符串扫描和 `npm run build`，验证通过。
 
 ### 3. 重新设计 UI 表现
 

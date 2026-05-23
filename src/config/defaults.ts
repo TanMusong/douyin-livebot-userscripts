@@ -1,16 +1,18 @@
 import type { IConfig, IStreamerInfo } from './types';
 
+const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+
 export const config: IConfig = {
-	robotName: '小助理',
-	aiEnabled: true,
-	aiModel: 'gpt-5.4-mini',//'gemini-3.1-pro-preview',
-	aiApiUrl: 'https://hongmacc.com/v1/chat/completions',
-	aiApiKey: 'sk-hongmacc-de9cf38ee81740a2979ee85a37f7fa17',
+	robotName: env.VITE_LIVEBOT_ROBOT_NAME ?? 'LiveBot',
+	aiEnabled: false,
+	aiModel: env.VITE_LIVEBOT_AI_MODEL ?? '',
+	aiApiUrl: env.VITE_LIVEBOT_AI_API_URL ?? '',
+	aiApiKey: env.VITE_LIVEBOT_AI_API_KEY ?? '',
 	welcomeMessage: false,
-	highLevelUserWelcomeMessage: true,
-	thankLikeMessage: true,
-	aiChat: true,
-	thankGiftMessage: true,
+	highLevelUserWelcomeMessage: false,
+	thankLikeMessage: false,
+	aiChat: false,
+	thankGiftMessage: false,
 	welcomeMessageCooldown: 60000,
 	highLevelUserWelcomeMessageCooldown: 60000,
 	thankLikeMessageCooldown: 60000,
@@ -18,6 +20,6 @@ export const config: IConfig = {
 };
 
 export const StreamerInfo: IStreamerInfo = {
-	name: '小红帽',
-	type: '聊天主播',
+	name: env.VITE_LIVEBOT_STREAMER_NAME ?? '主播',
+	type: env.VITE_LIVEBOT_STREAMER_TYPE ?? '直播',
 };

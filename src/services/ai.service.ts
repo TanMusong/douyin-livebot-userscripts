@@ -10,6 +10,11 @@ export class AIService {
 
 	public async chat(preset: AIChatPreset, module: Module): Promise<string> {
 		const cfg = loadConfig();
+		if (!cfg.aiApiUrl || !cfg.aiApiKey || !cfg.aiModel) {
+			log.warn(module, 'AI配置未完成，跳过AI调用');
+			throw new Error('AI配置未完成');
+		}
+
 		const requestBody: OpenAIChatRequest = {
 			model: cfg.aiModel,
 			messages: [

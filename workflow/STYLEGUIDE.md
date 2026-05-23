@@ -250,6 +250,7 @@ Last Updated: 2026-05-23
 ### AI 调用规范
 
 - AI 调用必须读取当前配置，不硬编码模型、接口地址或 API Key。
+- 可提交源码中的默认 AI 配置必须使用安全空值；本地测试配置使用 `.env.local`，提交仓库的示例只允许使用 `.env.example`。
 - prompt 构建优先复用 `src/ai/prompt-builder.ts`。
 - AI 输出用于发送前应做 trim，并考虑长度限制。
 - AI 请求失败必须记录错误并安全退出，不得导致 observer 或 handler 崩溃。

@@ -1,3 +1,5 @@
+import { applyStyles, uiTheme } from './styles';
+
 type EdgeSide = 'left' | 'right';
 
 interface MinimizedButtonState {
@@ -43,25 +45,26 @@ export class MinimizedButtonManager {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
-    button.style.position = 'fixed';
-    button.style.minWidth = `${BUTTON_WIDTH}px`;
-    button.style.height = `${BUTTON_HEIGHT}px`;
-    button.style.padding = '0 6px';
-    button.style.background = 'rgba(18, 22, 28, 0.94)';
-    button.style.color = '#d8dee9';
-    button.style.border = '1px solid rgba(255,255,255,0.09)';
-    button.style.boxShadow = '0 0 0 1px rgba(255,255,255,0.02), 0 10px 30px rgba(0,0,0,0.22)';
-    button.style.cursor = 'grab';
-    button.style.fontSize = '11px';
-    button.style.letterSpacing = '0.02em';
-    button.style.textTransform = 'uppercase';
-    button.style.textAlign = 'center';
-    button.style.zIndex = '1000';
-    button.style.userSelect = 'none';
-    button.style.outline = 'none';
-    button.style.boxSizing = 'border-box';
-    button.style.borderRadius = '0';
-    button.style.top = `${top}px`;
+    applyStyles(button, {
+      position: 'fixed',
+      minWidth: `${BUTTON_WIDTH}px`,
+      height: `${BUTTON_HEIGHT}px`,
+      padding: '0 8px',
+      background: uiTheme.surfaceRaised,
+      color: uiTheme.text,
+      border: `1px solid ${uiTheme.border}`,
+      boxShadow: '0 12px 30px rgba(0,0,0,0.28)',
+      cursor: 'grab',
+      fontSize: '11px',
+      letterSpacing: '0',
+      textAlign: 'center',
+      zIndex: '1000',
+      userSelect: 'none',
+      outline: 'none',
+      boxSizing: 'border-box',
+      borderRadius: '6px',
+      top: `${top}px`,
+    });
     button.style[side] = `${EDGE_GAP}px`;
 
     const state: MinimizedButtonState = {

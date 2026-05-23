@@ -1,5 +1,6 @@
 import { LogLevel } from '../shared/log-types';
 import { FloatingPanel } from './floating-panel';
+import { applyStyles, styleActionButton, styleSelect, uiTheme } from './styles';
 import type { UIManager } from './ui-manager';
 
 type LogModule = '进入' | '点赞' | '礼物' | '聊天' | null;
@@ -15,10 +16,10 @@ interface LogEntry {
 }
 
 const LEVEL_STYLES: Record<LogLevel, string> = {
-    [LogLevel.TRACE]: '#1c8af7',
-    [LogLevel.INFO]: '#3ac868 ',
-    [LogLevel.WARN]: '#fcc630',
-    [LogLevel.ERROR]: '#f74c42',
+    [LogLevel.TRACE]: uiTheme.info,
+    [LogLevel.INFO]: uiTheme.positive,
+    [LogLevel.WARN]: uiTheme.warn,
+    [LogLevel.ERROR]: uiTheme.danger,
 };
 
 const LEVEL_LABELS: Record<LogLevel, string> = {
@@ -98,39 +99,45 @@ export class LogPanel extends FloatingPanel {
 
     protected renderBody(): HTMLElement {
         const container = document.createElement('div');
-        container.style.display = 'flex';
-        container.style.flexDirection = 'column';
-        container.style.gap = '10px';
-        container.style.height = '100%';
+        applyStyles(container, {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            height: '100%',
+            minHeight: '0',
+        });
 
         const toolbar = document.createElement('div');
-        toolbar.style.display = 'grid';
-        toolbar.style.gridTemplateColumns = 'auto 1fr';
-        toolbar.style.columnGap = '10px';
-        toolbar.style.rowGap = '8px';
-        toolbar.style.alignItems = 'center';
+        applyStyles(toolbar, {
+            display: 'grid',
+            gridTemplateColumns: 'auto 1fr',
+            columnGap: '10px',
+            rowGap: '8px',
+            alignItems: 'center',
+            padding: '8px',
+            background: uiTheme.surfaceMuted,
+            border: `1px solid ${uiTheme.borderMuted}`,
+            borderRadius: '6px',
+        });
 
         // Module selector
         const moduleSelectorRow = document.createElement('div');
-        moduleSelectorRow.style.display = 'flex';
-        moduleSelectorRow.style.alignItems = 'center';
-        moduleSelectorRow.style.gap = '6px';
+        applyStyles(moduleSelectorRow, {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+        });
 
         const moduleLabel = document.createElement('span');
         moduleLabel.textContent = '模块:';
-        moduleLabel.style.color = '#94a3b8';
-        moduleLabel.style.fontSize = '11px';
-        moduleLabel.style.whiteSpace = 'nowrap';
+        applyStyles(moduleLabel, {
+            color: uiTheme.textMuted,
+            fontSize: '11px',
+            whiteSpace: 'nowrap',
+        });
 
         this.moduleSelector = document.createElement('select');
-        this.moduleSelector.style.padding = '4px 8px';
-        this.moduleSelector.style.background = 'rgba(14, 17, 22, 0.9)';
-        this.moduleSelector.style.color = '#d8dee9';
-        this.moduleSelector.style.border = '1px solid rgba(255,255,255,0.08)';
-        this.moduleSelector.style.fontSize = '11px';
-        this.moduleSelector.style.cursor = 'pointer';
-        this.moduleSelector.style.borderRadius = '0';
-        this.moduleSelector.style.outline = 'none';
+        styleSelect(this.moduleSelector);
 
         for (const option of MODULE_OPTIONS) {
             const optEl = document.createElement('option');
@@ -148,10 +155,12 @@ export class LogPanel extends FloatingPanel {
 
         // Level toggles and controls row
         const controlsRow = document.createElement('div');
-        controlsRow.style.display = 'flex';
-        controlsRow.style.alignItems = 'center';
-        controlsRow.style.gap = '6px';
-        controlsRow.style.flexWrap = 'wrap';
+        applyStyles(controlsRow, {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            flexWrap: 'wrap',
+        });
 
         const traceButton = this.createLevelToggle(LogLevel.TRACE);
         const infoButton = this.createLevelToggle(LogLevel.INFO);
@@ -159,7 +168,7 @@ export class LogPanel extends FloatingPanel {
         const errorButton = this.createLevelToggle(LogLevel.ERROR);
 
         this.countField = document.createElement('span');
-        this.countField.style.color = '#94a3b8';
+        this.countField.style.color = uiTheme.textDim;
         this.countField.style.fontSize = '11px';
         this.countField.textContent = '0 entries';
         this.countField.style.marginLeft = 'auto';
@@ -169,18 +178,20 @@ export class LogPanel extends FloatingPanel {
 
         toolbar.append(moduleSelectorRow, controlsRow);
 
-        this.logContainer.style.flex = '1';
-        this.logContainer.style.overflowY = 'auto';
-        this.logContainer.style.overflowX = 'hidden';
-        this.logContainer.style.paddingRight = '4px';
-        // Reserve space at bottom so floating buttons do not obscure last lines
-        this.logContainer.style.paddingBottom = '48px';
-        this.logContainer.style.border = '1px solid rgba(255,255,255,0.08)';
-        this.logContainer.style.background = 'rgba(12, 14, 18, 0.1)';
-        this.logContainer.style.borderRadius = '0';
-        this.logContainer.style.fontSize = '11px';
-        this.logContainer.style.lineHeight = '1.4';
-        this.logContainer.style.wordBreak = 'break-word';
+        applyStyles(this.logContainer, {
+            flex: '1',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            padding: '8px 8px 48px',
+            border: `1px solid ${uiTheme.borderMuted}`,
+            background: 'rgba(8, 9, 10, 0.48)',
+            borderRadius: '6px',
+            fontSize: '11px',
+            lineHeight: '1.4',
+            wordBreak: 'break-word',
+            minHeight: '0',
+            boxSizing: 'border-box',
+        });
         this.logContainer.addEventListener('scroll', () => this.onScroll());
 
         // Make content relative so floating controls can be absolutely positioned
@@ -202,21 +213,27 @@ export class LogPanel extends FloatingPanel {
         details: string | null,
     ): LogEntry {
         const entryElement = document.createElement('div');
-        entryElement.style.padding = '4px 6px';
-        entryElement.style.whiteSpace = 'pre-wrap';
-        entryElement.style.fontSize = '11px';
-        entryElement.style.lineHeight = '1.45';
-        entryElement.style.borderBottom = '1px solid rgba(255,255,255,0.04)';
-        entryElement.style.color = '#d8dee9';
+        applyStyles(entryElement, {
+            padding: '7px 8px',
+            marginBottom: '6px',
+            whiteSpace: 'pre-wrap',
+            fontSize: '11px',
+            lineHeight: '1.45',
+            border: `1px solid ${uiTheme.borderMuted}`,
+            borderLeft: `3px solid ${LEVEL_STYLES[level]}`,
+            borderRadius: '6px',
+            background: 'rgba(255,255,255,0.035)',
+            color: uiTheme.text,
+        });
 
         const timestampNode = document.createElement('span');
         timestampNode.className = 'log-timestamp';
-        timestampNode.style.color = '#94a3b8';
+        timestampNode.style.color = uiTheme.textDim;
         timestampNode.textContent = `[${timestamp}] `;
 
         const moduleNode = document.createElement('span');
         moduleNode.textContent = module ? `[${module}] ` : '';
-        moduleNode.style.color = '#cbd5e1';
+        moduleNode.style.color = uiTheme.textMuted;
         moduleNode.style.fontSize = '10px';
 
         const label = document.createElement('span');
@@ -231,7 +248,7 @@ export class LogPanel extends FloatingPanel {
         if (details) {
             const detailNode = document.createElement('div');
             detailNode.textContent = details;
-            detailNode.style.color = '#b0bec5';
+            detailNode.style.color = uiTheme.textMuted;
             detailNode.style.marginTop = '2px';
             detailNode.style.fontSize = '10px';
             entryElement.append(detailNode);
@@ -274,35 +291,25 @@ export class LogPanel extends FloatingPanel {
     private createFloatingButtons(): void {
         // wrapper in bottom-right of panel content
         const wrapper = document.createElement('div');
-        wrapper.style.position = 'absolute';
-        wrapper.style.right = '8px';
-        wrapper.style.bottom = '8px';
-        wrapper.style.display = 'flex';
-        wrapper.style.flexDirection = 'column';
-        wrapper.style.gap = '8px';
-        wrapper.style.zIndex = '20';
+        applyStyles(wrapper, {
+            position: 'absolute',
+            right: '10px',
+            bottom: '10px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            zIndex: '20',
+        });
 
         const makeBtn = (label: string, title: string): HTMLButtonElement => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.title = title;
             btn.textContent = label;
+            styleActionButton(btn, 'accent');
             btn.style.width = '40px';
-            btn.style.height = '28px';
-            btn.style.display = 'flex';
-            btn.style.alignItems = 'center';
-            btn.style.justifyContent = 'center';
-            btn.style.background = 'rgba(14,17,22,0.75)';
-            btn.style.color = '#e5e9f0';
-            btn.style.border = '1px solid rgba(255,255,255,0.06)';
-            btn.style.cursor = 'pointer';
-            btn.style.borderRadius = '0';
-            btn.style.fontSize = '12px';
             btn.style.padding = '0';
-            btn.style.opacity = '0.92';
-            btn.style.boxSizing = 'border-box';
-            btn.addEventListener('mouseenter', () => { btn.style.background = 'rgba(20,24,28,0.9)'; });
-            btn.addEventListener('mouseleave', () => { btn.style.background = 'rgba(14,17,22,0.75)'; });
+            btn.style.boxShadow = '0 10px 26px rgba(0,0,0,0.28)';
             return btn;
         };
 
@@ -332,25 +339,26 @@ export class LogPanel extends FloatingPanel {
         const button = document.createElement('button');
         button.type = 'button';
 
-        button.style.display = 'flex';
-        button.style.alignItems = 'center';
-        button.style.gap = '6px';
-
-        button.style.minWidth = '70px';
-        button.style.padding = '4px 8px';
+        applyStyles(button, {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            minWidth: '70px',
+            height: '26px',
+            padding: '0 8px',
+            border: `1px solid ${uiTheme.borderMuted}`,
+            cursor: 'pointer',
+            borderRadius: '6px',
+            fontSize: '10px',
+            letterSpacing: '0',
+        });
         button.style.background = this.levelFilterState[level]
-            ? 'rgba(125, 211, 252, 0.15)'
+            ? uiTheme.accentSoft
             : 'rgba(255,255,255,0.04)';
 
         button.style.color = this.levelFilterState[level]
-            ? '#bde2ff'
-            : '#cbd5e1';
-
-        button.style.border = '1px solid rgba(255,255,255,0.08)';
-        button.style.cursor = 'pointer';
-        button.style.borderRadius = '0';
-        button.style.fontSize = '10px';
-        button.style.letterSpacing = '0.5px';
+            ? uiTheme.text
+            : uiTheme.textMuted;
 
         // colored dot
         const dot = document.createElement('span');
@@ -375,12 +383,12 @@ export class LogPanel extends FloatingPanel {
             this.levelFilterState[level] = !this.levelFilterState[level];
 
             button.style.background = this.levelFilterState[level]
-                ? 'rgba(125, 211, 252, 0.15)'
+                ? uiTheme.accentSoft
                 : 'rgba(255,255,255,0.04)';
 
             button.style.color = this.levelFilterState[level]
-                ? '#bde2ff'
-                : '#cbd5e1';
+                ? uiTheme.text
+                : uiTheme.textMuted;
 
             // dim dot when disabled
             dot.style.opacity = this.levelFilterState[level] ? '1' : '0.35';

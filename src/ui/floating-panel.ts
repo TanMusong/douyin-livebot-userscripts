@@ -1,4 +1,5 @@
 import type { UIManager } from './ui-manager';
+import { applyStyles, styleActionButton, uiTheme } from './styles';
 
 export interface PanelState {
   left: number;
@@ -101,64 +102,69 @@ export abstract class FloatingPanel {
 
   protected buildPanel(): void {
     this.root.className = 'livebot-panel-root';
-    this.root.style.position = 'fixed';
-    this.root.style.display = 'flex';
-    this.root.style.flexDirection = 'column';
-    this.root.style.minWidth = '240px';
-    this.root.style.minHeight = '140px';
-    this.root.style.width = `${this.state.width}px`;
-    this.root.style.height = `${this.state.height}px`;
-    this.root.style.left = `${this.state.left}px`;
-    this.root.style.top = `${this.state.top}px`;
-    this.root.style.background = 'rgba(8, 10, 14, 0.94)';
-    this.root.style.color = '#e5e9f0';
-    this.root.style.border = '1px solid rgba(255,255,255,0.08)';
-    this.root.style.boxShadow = '0 10px 30px rgba(0,0,0,0.24)';
-    this.root.style.fontSize = '12px';
-    this.root.style.letterSpacing = '0.01em';
-    this.root.style.userSelect = 'none';
-    this.root.style.padding = '0';
-    this.root.style.boxSizing = 'border-box';
-    this.root.style.rowGap = '0';
-    this.root.style.outline = 'none';
-    this.root.style.zIndex = `${this.state.zIndex}`;
-    this.root.style.borderRadius = '0';
+    applyStyles(this.root, {
+      position: 'fixed',
+      display: 'flex',
+      flexDirection: 'column',
+      minWidth: '260px',
+      minHeight: '160px',
+      width: `${this.state.width}px`,
+      height: `${this.state.height}px`,
+      left: `${this.state.left}px`,
+      top: `${this.state.top}px`,
+      background: uiTheme.surface,
+      color: uiTheme.text,
+      border: `1px solid ${uiTheme.border}`,
+      boxShadow: '0 18px 48px rgba(0,0,0,0.34), 0 0 0 1px rgba(255,255,255,0.035) inset',
+      fontSize: '12px',
+      letterSpacing: '0',
+      userSelect: 'none',
+      padding: '0',
+      boxSizing: 'border-box',
+      rowGap: '0',
+      outline: 'none',
+      zIndex: `${this.state.zIndex}`,
+      borderRadius: '8px',
+      overflow: 'hidden',
+      backdropFilter: 'blur(10px)',
+    });
 
     this.header.className = 'livebot-panel-header';
-    this.header.style.display = 'flex';
-    this.header.style.alignItems = 'center';
-    this.header.style.justifyContent = 'space-between';
-    this.header.style.height = '34px';
-    this.header.style.padding = '0 10px';
-    this.header.style.background = 'rgba(18, 22, 28, 0.98)';
-    this.header.style.cursor = 'grab';
-    this.header.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
-    this.header.style.flexShrink = '0';
-    this.header.style.boxSizing = 'border-box';
+    applyStyles(this.header, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: '38px',
+      padding: '0 10px 0 12px',
+      background: uiTheme.surfaceRaised,
+      cursor: 'grab',
+      borderBottom: `1px solid ${uiTheme.border}`,
+      flexShrink: '0',
+      boxSizing: 'border-box',
+    });
 
     this.titleLabel.textContent = this.title;
-    this.titleLabel.style.fontSize = '11px';
-    this.titleLabel.style.fontWeight = '700';
-    this.titleLabel.style.textTransform = 'uppercase';
-    this.titleLabel.style.letterSpacing = '0.1em';
+    applyStyles(this.titleLabel, {
+      fontSize: '12px',
+      fontWeight: '700',
+      color: uiTheme.text,
+      letterSpacing: '0',
+    });
 
-    this.buttonGroup.style.display = 'flex';
-    this.buttonGroup.style.alignItems = 'center';
-    this.buttonGroup.style.gap = '6px';
+    applyStyles(this.buttonGroup, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+    });
 
     const minimizeControl = document.createElement('button');
     minimizeControl.type = 'button';
     minimizeControl.textContent = '–';
+    minimizeControl.title = '最小化';
+    styleActionButton(minimizeControl);
     minimizeControl.style.width = '28px';
-    minimizeControl.style.height = '24px';
-    minimizeControl.style.border = '1px solid rgba(255,255,255,0.1)';
-    minimizeControl.style.background = 'rgba(14, 17, 22, 0.9)';
-    minimizeControl.style.color = '#cbd5e1';
-    minimizeControl.style.cursor = 'pointer';
     minimizeControl.style.padding = '0';
-    minimizeControl.style.fontSize = '12px';
-    minimizeControl.style.textAlign = 'center';
-    minimizeControl.style.borderRadius = '0';
+    minimizeControl.style.fontSize = '14px';
     minimizeControl.addEventListener('click', (event) => {
       event.stopPropagation();
       this.minimize();
@@ -168,21 +174,27 @@ export abstract class FloatingPanel {
     this.header.append(this.titleLabel, this.buttonGroup);
 
     this.content.className = 'livebot-panel-content';
-    this.content.style.flex = '1';
-    this.content.style.overflow = 'hidden';
-    this.content.style.display = 'flex';
-    this.content.style.flexDirection = 'column';
-    this.content.style.padding = '10px';
-    this.content.style.boxSizing = 'border-box';
+    applyStyles(this.content, {
+      flex: '1',
+      overflow: 'hidden',
+      display: 'flex',
+      flexDirection: 'column',
+      padding: '12px',
+      boxSizing: 'border-box',
+      background: 'rgba(255,255,255,0.018)',
+    });
 
     this.resizer.className = 'livebot-panel-resizer';
-    this.resizer.style.position = 'absolute';
-    this.resizer.style.width = '14px';
-    this.resizer.style.height = '14px';
-    this.resizer.style.right = '0';
-    this.resizer.style.bottom = '0';
-    this.resizer.style.cursor = 'se-resize';
-    this.resizer.style.background = 'transparent';
+    applyStyles(this.resizer, {
+      position: 'absolute',
+      width: '18px',
+      height: '18px',
+      right: '0',
+      bottom: '0',
+      cursor: 'se-resize',
+      background: `linear-gradient(135deg, transparent 50%, ${uiTheme.border} 50%)`,
+      opacity: '0.78',
+    });
 
     const body = this.renderBody();
     body.style.flex = '1';

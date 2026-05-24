@@ -1,5 +1,6 @@
 import type { UIManager } from './ui-manager';
 import { applyStyles, styleActionButton, uiTheme } from './styles';
+import { getPanelUiState, normalizePanelUiState, savePanelUiState } from './ui-state-store';
 
 export interface PanelState {
   left: number;
@@ -43,6 +44,16 @@ export abstract class FloatingPanel {
     protected readonly manager: UIManager,
     initialState: PanelState,
   ) {
+    const restored = getPanelUiState(this.id);
+    if (restored) {
+      const normalized = normalizePanelUiState(restored);
+      this.state = {
+        ...initialState,
+        ...normalized,
+        minimized: restored.minimized,
+      };
+      return;
+    }
     this.state = { ...initialState };
   }
 
@@ -55,6 +66,16 @@ export abstract class FloatingPanel {
     document.body.appendChild(this.root);
     this.updateLayout();
     this.manager.raisePanel(this);
+    if (this.state.minimized) {
+      this.root.style.display = 'none';
+      this.minimizedButton = this.manager.createMinimizedButton(
+        this.id,
+        this.title,
+        () => this.restore(),
+        this.state.top,
+        this.state.left,
+      );
+    }
   }
 
   public setZIndex(value: number): void {
@@ -75,6 +96,7 @@ export abstract class FloatingPanel {
     }
 
     this.state.minimized = true;
+    this.persistState();
     this.root.style.display = 'none';
     this.minimizedButton = this.manager.createMinimizedButton(
       this.id,
@@ -91,6 +113,7 @@ export abstract class FloatingPanel {
     }
 
     this.state.minimized = false;
+    this.persistState();
     this.root.style.display = 'flex';
     if (this.minimizedButton) {
       this.manager.removeMinimizedButton(this.id);
@@ -214,8 +237,9 @@ export abstract class FloatingPanel {
   }
 
   protected updateLayout(): void {
-    this.root.style.left = `${Math.max(6, Math.min(this.state.left, window.innerWidth - this.state.width - 6))}px`;
-    this.root.style.top = `${Math.max(6, Math.min(this.state.top, window.innerHeight - this.state.height - 6))}px`;
+    this.state = normalizePanelUiState(this.state);
+    this.root.style.left = `${this.state.left}px`;
+    this.root.style.top = `${this.state.top}px`;
     this.root.style.width = `${this.state.width}px`;
     this.root.style.height = `${this.state.height}px`;
   }
@@ -263,6 +287,7 @@ export abstract class FloatingPanel {
   private handleDragEnd = (): void => {
     this.dragState = null;
     this.header.style.cursor = 'grab';
+    this.persistState();
   };
 
   private handleResizeStart = (event: PointerEvent): void => {
@@ -301,5 +326,16 @@ export abstract class FloatingPanel {
 
   private handleResizeEnd = (): void => {
     this.resizeState = null;
+    this.persistState();
   };
+
+  private persistState(): void {
+    savePanelUiState(this.id, {
+      left: this.state.left,
+      top: this.state.top,
+      width: this.state.width,
+      height: this.state.height,
+      minimized: this.state.minimized,
+    });
+  }
 }

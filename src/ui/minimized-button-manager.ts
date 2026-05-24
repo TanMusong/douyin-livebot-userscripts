@@ -1,4 +1,9 @@
 import { applyStyles, uiTheme } from './styles';
+import {
+  getMinimizedButtonUiState,
+  normalizeMinimizedButtonUiState,
+  saveMinimizedButtonUiState,
+} from './ui-state-store';
 
 type EdgeSide = 'left' | 'right';
 
@@ -40,8 +45,14 @@ export class MinimizedButtonManager {
     initialTop: number,
     initialLeft: number,
   ): HTMLButtonElement {
-    const side = initialLeft < window.innerWidth / 2 ? 'left' : 'right';
-    const top = this.clampTop(initialTop);
+    const restored = getMinimizedButtonUiState(panelId);
+    const fallbackSide: EdgeSide = initialLeft < window.innerWidth / 2 ? 'left' : 'right';
+    const fallbackTop = this.clampTop(initialTop);
+    const safeState = restored
+      ? normalizeMinimizedButtonUiState(restored)
+      : { side: fallbackSide, top: fallbackTop };
+    const side = safeState.side;
+    const top = safeState.top;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
@@ -166,6 +177,7 @@ export class MinimizedButtonManager {
     state.element.style[state.side] = `${EDGE_GAP}px`;
     state.element.style.top = `${state.top}px`;
     state.element.style.cursor = 'grab';
+    this.persistButtonState(state);
     this.layout();
     this.cleanDrag();
   };
@@ -197,6 +209,7 @@ export class MinimizedButtonManager {
       state.top = assignedTop;
       state.element.style.top = `${assignedTop}px`;
       currentTop = assignedTop + BUTTON_HEIGHT + EDGE_GAP;
+      this.persistButtonState(state);
     }
   }
 
@@ -215,5 +228,12 @@ export class MinimizedButtonManager {
 
     document.removeEventListener('pointermove', this.handlePointerMove);
     this.dragState = null;
+  }
+
+  private persistButtonState(state: MinimizedButtonState): void {
+    saveMinimizedButtonUiState(state.panelId, {
+      side: state.side,
+      top: state.top,
+    });
   }
 }

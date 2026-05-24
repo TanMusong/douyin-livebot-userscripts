@@ -5,6 +5,7 @@ import { configSchema } from '../config/schema';
 import { loadConfig, saveConfigKey } from '../config/store';
 import type { IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
+import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 
 export class SettingsPanel extends FloatingPanel {
   private currentConfig: IConfig;
@@ -112,20 +113,49 @@ export class SettingsPanel extends FloatingPanel {
 
     this.rightContent.appendChild(header);
 
-    cat.fields.forEach((field) => {
-      const row = this.createFieldRow(field);
-      this.rightContent!.appendChild(row);
+    cat.sections.forEach((section) => {
+      const sectionCard = document.createElement('div');
+      applyStyles(sectionCard, {
+        marginBottom: '10px',
+        padding: '10px',
+        background: 'rgba(255,255,255,0.028)',
+        border: `1px solid ${uiTheme.borderMuted}`,
+        borderRadius: '6px',
+      });
+
+      const sectionHeader = document.createElement('div');
+      sectionHeader.textContent = section.label;
+      applyStyles(sectionHeader, {
+        fontSize: '12px',
+        fontWeight: '700',
+        color: uiTheme.text,
+        marginBottom: '8px',
+      });
+      sectionCard.appendChild(sectionHeader);
+
+      section.fields.forEach((field) => {
+        const row = this.createFieldRow(field);
+        if (row) {
+          sectionCard.appendChild(row);
+        }
+      });
+
+      this.rightContent!.appendChild(sectionCard);
     });
   }
 
-  private createFieldRow(field: import('../config/schema').FieldSchema): HTMLElement {
+  private createFieldRow(field: FieldSchema): HTMLElement | null {
+    if (!this.shouldShowField(field)) {
+      return null;
+    }
+
     const container = document.createElement('div');
     applyStyles(container, {
       display: 'grid',
       gridTemplateColumns: 'minmax(140px, 1fr) auto',
       alignItems: 'center',
       gap: '12px',
-      padding: '10px',
+      padding: '8px',
       marginBottom: '8px',
       background: 'rgba(255,255,255,0.035)',
       border: `1px solid ${uiTheme.borderMuted}`,
@@ -167,7 +197,20 @@ export class SettingsPanel extends FloatingPanel {
       minWidth: '0',
     });
 
-    const current = (this.currentConfig as any)[field.key];
+    if (field.type === 'readonly') {
+      const value = document.createElement('span');
+      value.textContent = field.value;
+      applyStyles(value, {
+        color: uiTheme.textMuted,
+        fontSize: '12px',
+      });
+      controlWrap.appendChild(value);
+      container.appendChild(label);
+      container.appendChild(controlWrap);
+      return container;
+    }
+
+    const current = this.getFieldValue(field.key);
 
     if (field.type === 'boolean') {
       const input = document.createElement('input');
@@ -180,8 +223,7 @@ export class SettingsPanel extends FloatingPanel {
         cursor: 'pointer',
       });
       input.addEventListener('change', () => {
-        saveConfigKey(field.key as any, input.checked as any);
-        (this.currentConfig as any)[field.key] = input.checked;
+        this.setFieldValue(field, input.checked);
       });
       controlWrap.appendChild(input);
     } else if (field.type === 'string') {
@@ -220,8 +262,7 @@ export class SettingsPanel extends FloatingPanel {
         });
 
         input.addEventListener('change', () => {
-          saveConfigKey(field.key as any, input.value as any);
-          (this.currentConfig as any)[field.key] = input.value;
+          this.setFieldValue(field, input.value);
         });
 
         controlWrap.appendChild(input);
@@ -234,8 +275,7 @@ export class SettingsPanel extends FloatingPanel {
         input.style.minWidth = '220px';
         styleTextInput(input);
         input.addEventListener('change', () => {
-          saveConfigKey(field.key as any, input.value as any);
-          (this.currentConfig as any)[field.key] = input.value;
+          this.setFieldValue(field, input.value);
         });
         controlWrap.appendChild(input);
       }
@@ -245,20 +285,20 @@ export class SettingsPanel extends FloatingPanel {
       slider.min = String(field.min ?? 0);
       slider.max = String(field.max ?? 1000);
       slider.step = String(field.step ?? 1);
-      slider.value = String(Number(current ?? 0));
+      const displayValue = this.getNumberDisplayValue(field, Number(current ?? 0));
+      slider.value = String(displayValue);
       slider.style.width = '160px';
       slider.style.accentColor = uiTheme.accent;
 
       const numInput = document.createElement('input');
       numInput.type = 'number';
-      numInput.value = String(Number(current ?? 0));
+      numInput.value = String(displayValue);
       numInput.style.width = '72px';
       styleTextInput(numInput);
       numInput.addEventListener('change', () => {
-        const v = Number(numInput.value || 0);
-        slider.value = String(v);
-        saveConfigKey(field.key as any, v as any);
-        (this.currentConfig as any)[field.key] = v;
+        const displayNumber = Number(numInput.value || 0);
+        slider.value = String(displayNumber);
+        this.setFieldValue(field, this.getNumberStoreValue(field, displayNumber));
       });
 
       slider.addEventListener('input', () => {
@@ -266,9 +306,8 @@ export class SettingsPanel extends FloatingPanel {
         numInput.value = String(v);
       });
       slider.addEventListener('change', () => {
-        const v = Number(slider.value);
-        saveConfigKey(field.key as any, v as any);
-        (this.currentConfig as any)[field.key] = v;
+        const displayNumber = Number(slider.value);
+        this.setFieldValue(field, this.getNumberStoreValue(field, displayNumber));
       });
 
       controlWrap.appendChild(slider);
@@ -278,5 +317,73 @@ export class SettingsPanel extends FloatingPanel {
     container.appendChild(label);
     container.appendChild(controlWrap);
     return container;
+  }
+
+  private shouldShowField(field: FieldSchema): boolean {
+    if (!('visibleWhen' in field) || !field.visibleWhen) {
+      return true;
+    }
+
+    return this.getFieldValue(field.visibleWhen.key) === field.visibleWhen.equals;
+  }
+
+  private getFieldValue(key: ConfigFieldKey): unknown {
+    if (key.startsWith('nonAiReplies.')) {
+      const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
+      return this.currentConfig.nonAiReplies[replyKey];
+    }
+
+    return this.currentConfig[key as keyof IConfig];
+  }
+
+  private setFieldValue(field: WritableFieldSchema, value: string | number | boolean): void {
+    const key = field.key;
+    if (key.startsWith('nonAiReplies.')) {
+      const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
+      const nextReplies = {
+        ...this.currentConfig.nonAiReplies,
+        [replyKey]: String(value),
+      };
+      this.currentConfig.nonAiReplies = nextReplies;
+      saveConfigKey('nonAiReplies', nextReplies);
+      this.refreshActiveCategory();
+      return;
+    }
+
+    const topLevelKey = key as keyof IConfig;
+    const typedValue = value as IConfig[typeof topLevelKey];
+    saveConfigKey(topLevelKey, typedValue);
+    (this.currentConfig as unknown as Record<string, unknown>)[topLevelKey as string] = typedValue;
+    this.refreshActiveCategory();
+  }
+
+  private getNumberDisplayValue(field: WritableFieldSchema, value: number): number {
+    if (field.displayUnit === 'seconds') {
+      return Math.round(value / 1000);
+    }
+
+    return value;
+  }
+
+  private getNumberStoreValue(field: WritableFieldSchema, displayValue: number): number {
+    if (field.displayUnit === 'seconds') {
+      return displayValue * 1000;
+    }
+
+    return displayValue;
+  }
+
+  private refreshActiveCategory(): void {
+    if (!this.leftNav) {
+      return;
+    }
+
+    const activeIndex = Array.from(this.leftNav.children).findIndex(
+      (item) => (item as HTMLButtonElement).style.background === uiTheme.accentSoft,
+    );
+
+    if (activeIndex >= 0) {
+      this.showCategory(activeIndex);
+    }
   }
 }

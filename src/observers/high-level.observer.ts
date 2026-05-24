@@ -3,24 +3,32 @@ import { parseHighLevelEnterEvent } from '../platform/douyin/parser';
 import type { BotHighLevelEnterEvent } from '../types/chat';
 import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
-
 import { loadConfig } from '../config/store';
+import { BaseObserver } from './base.observer';
 
-export class HighLevelObserver {
-
-	public constructor() { }
-
+export class HighLevelObserver extends BaseObserver {
+	private callback?: (event: BotHighLevelEnterEvent) => void;
 
 	public observe(callback: (event: BotHighLevelEnterEvent) => void): void {
+		this.callback = callback;
+		this.start();
+	}
+
+	protected connect(): void {
+		const callback = this.callback;
+		if (!callback || !this.isRunning) {
+			return;
+		}
+
 		const chatContainer = document.getElementById(CHATROOM_ID);
 		if (!chatContainer) {
-			window.setTimeout(() => this.observe(callback), 1000);
+			this.scheduleReconnect(() => this.connect());
 			return;
 		}
 
 		const highLevelContainer = chatContainer.querySelector(HIGH_LEVEL_CONTAINER_QUERY);
 		if (!highLevelContainer) {
-			window.setTimeout(() => this.observe(callback), 1000);
+			this.scheduleReconnect(() => this.connect());
 			return;
 		}
 
@@ -54,6 +62,7 @@ export class HighLevelObserver {
 			childList: true,
 			subtree: true,
 		});
+		this.setMutationObserver(observer);
 
 		log.info(Module.ENTER, '用户进入横幅监听器已启动');
 	}

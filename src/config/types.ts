@@ -1,4 +1,5 @@
 export interface IConfig {
+	enabled: boolean;
 	robotName: string;
 	aiEnabled: boolean;
 	aiModel: string;
@@ -11,6 +12,7 @@ export interface IConfig {
 	highLevelUserWelcomeMessageCooldown: number;
 	thankLikeMessage: boolean;
 	thankLikeMessageCooldown: number;
+	mentionReply: boolean;
 	aiChat: boolean;
 	thankGiftMessage: boolean;
 	thankGiftMessageCooldown: number;

@@ -1,6 +1,6 @@
 # LiveBot 任务状态管理
 
-Last Updated: 2026-05-23
+Last Updated: 2026-05-25
 
 ## 1. 文档说明
 
@@ -179,17 +179,17 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 1
+Current Task Index: 2
 
 Status: pending
 
-Last Updated: 2026-05-23
+Last Updated: 2026-05-25
 
 说明：
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前下一项可执行任务为任务 2。
+- 当前下一项可执行任务为任务 3。
 
 ## 4. 任务列表
 
@@ -240,7 +240,7 @@ Status: completed
 
 ### 2. 实现总开关与动态监听生命周期
 
-Status: pending
+Status: completed
 
 目标：
 
@@ -278,6 +278,16 @@ Status: pending
 - 禁止通过“监听后忽略事件”替代“关闭时不监听”的要求。
 - 禁止在关闭功能后遗留 MutationObserver、timer 或事件监听器。
 - 禁止破坏 UI 安装，设置面板在总开关关闭时仍必须可用。
+
+完成记录：
+
+- 新增 `IConfig.enabled` 总开关，脚本启动时通过 `Bot.init` 强制写回 `enabled=false`，保证每次启动默认关闭。
+- `Bot` 新增 `start/stop` 等价生命周期，并通过配置订阅动态控制总开关与模块监听启停。
+- 新增 `IConfig.mentionReply` 配置项，补齐 @ 回复模块独立开关，关闭时不再监听聊天 DOM。
+- `EnterObserver`、`HighLevelObserver`、`LikeObserver`、`ChatObserver`、`GiftObserver` 已支持 `disconnect`，并清理重试 timer 与 `MutationObserver`。
+- 新增 `BaseObserver` 统一管理 observer 重连与释放逻辑，避免关闭后遗留监听器。
+- `EventBus` 新增 `off/clear` 与 `on` 的取消订阅返回值，满足后续生命周期扩展需要。
+- 已执行 `npm run build`，构建通过。
 
 ### 3. 重构配置分类与功能设置结构
 

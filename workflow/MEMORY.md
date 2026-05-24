@@ -1,6 +1,6 @@
 # LiveBot 长期工程记忆
 
-Last Updated: 2026-05-23
+Last Updated: 2026-05-25
 
 ## 1. 项目概述
 
@@ -114,9 +114,9 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 
 ### 未完成功能
 
-- 当前 workflow 任务列表中任务 1 已完成，仍存在 8 个 pending 任务。
-- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 1` 指向的任务 2：实现总开关与动态监听生命周期。
-- 后续开发重点包括：总开关与动态监听生命周期、设置分类与保存流程、AI 测试门禁、无圆角科技风 UI、打赏动画、窗口与最小化按钮持久化。
+- 当前 workflow 任务列表中任务 1、2 已完成，仍存在 7 个 pending 任务。
+- 下一项可执行任务为 `TASKS.md` 中 `Current Task Index: 2` 指向的任务 3：重构配置分类与功能设置结构。
+- 后续开发重点包括：设置分类与保存流程、AI 测试门禁、无圆角科技风 UI、打赏动画、窗口与最小化按钮持久化。
 
 ### 当前开发重点
 
@@ -130,6 +130,14 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 - 非 AI 回复内容由 `ReplyService` 和 `IConfig.nonAiReplies` 统一管理，handler 不应新增硬编码回复模板。
 
 ## 4. 最近变更记录
+
+### 2026-05-25
+
+- 完成任务 2：实现脚本总开关与动态监听生命周期，`Bot` 新增基于配置订阅的 start/stop 等价能力。
+- 重要决策：脚本每次初始化时强制将 `enabled` 重置为 `false`，避免刷新后自动恢复监听。
+- 完成观察器生命周期收敛：新增 `BaseObserver`，统一管理重试 timer 与 `MutationObserver`，所有 observer 支持 `disconnect`。
+- 完成模块级动态监听：功能关闭时直接断开对应 observer，不采用“监听后忽略事件”策略。
+- 补齐配置模型：新增 `mentionReply` 作为 @ 回复独立模块开关，使聊天 DOM 监听可随模块开关动态启停。
 
 ### 2026-05-23
 

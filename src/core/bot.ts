@@ -15,6 +15,8 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
+import { saveConfigKey, subscribeConfig } from '../config/store';
+import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
 
@@ -52,13 +54,27 @@ export class Bot {
 	private readonly likeObserver = new LikeObserver();
 	private readonly chatObserver = new ChatObserver();
 	private readonly giftObserver = new GiftObserver();
+	private readonly activeObservers = new Set<string>();
+
+	private isStarted = false;
+	private unsubscribeConfig?: () => void;
 
 	public constructor() {
-		this.eventBus.on('enter', this.welcomeHandler.handleEnter.bind(this.welcomeHandler));
-		this.eventBus.on('highLevelEnter', this.welcomeHandler.handleHighLevelEnter.bind(this.welcomeHandler));
-		this.eventBus.on('like', this.likeHandler.handle.bind(this.likeHandler));
-		this.eventBus.on('mention', this.mentionHandler.handle.bind(this.mentionHandler));
-		this.eventBus.on('gift', this.giftHandler.handle.bind(this.giftHandler));
+		this.eventBus.on('enter', (event) => {
+			void this.welcomeHandler.handleEnter(event);
+		});
+		this.eventBus.on('highLevelEnter', (event) => {
+			void this.welcomeHandler.handleHighLevelEnter(event);
+		});
+		this.eventBus.on('like', (event) => {
+			void this.likeHandler.handle(event);
+		});
+		this.eventBus.on('mention', (event) => {
+			void this.mentionHandler.handle(event);
+		});
+		this.eventBus.on('gift', (event) => {
+			void this.giftHandler.handle(event);
+		});
 	}
 
 	public async init(): Promise<void> {
@@ -68,10 +84,111 @@ export class Bot {
 			return;
 		}
 
-		this.enterObserver.observe((event) => this.eventBus.emit(event.type, event));
-		this.highLevelObserver.observe((event) => this.eventBus.emit(event.type, event));
-		this.likeObserver.observe((event) => this.eventBus.emit(event.type, event));
-		this.chatObserver.observe((event) => this.eventBus.emit(event.type, event));
-		this.giftObserver.observe((event) => this.eventBus.emit(event.type, event));
+		saveConfigKey('enabled', false);
+		this.unsubscribeConfig = subscribeConfig((cfg) => {
+			this.applyConfig(cfg);
+		});
+	}
+
+	public destroy(): void {
+		this.stop();
+		this.unsubscribeConfig?.();
+		this.unsubscribeConfig = undefined;
+	}
+
+	private applyConfig(cfg: IConfig): void {
+		if (!cfg.enabled) {
+			if (this.isStarted) {
+				this.stop();
+			}
+			return;
+		}
+
+		if (!this.isStarted) {
+			this.start();
+		}
+
+		this.syncModuleObservers(cfg);
+	}
+
+	private start(): void {
+		if (this.isStarted) {
+			return;
+		}
+
+		this.isStarted = true;
+		log.info(Module.CORE, '脚本总开关已开启，开始监听直播间事件');
+	}
+
+	private stop(): void {
+		if (!this.isStarted) {
+			this.disconnectAllObservers();
+			return;
+		}
+
+		this.isStarted = false;
+		this.disconnectAllObservers();
+		log.info(Module.CORE, '脚本总开关已关闭，已停止所有直播间监听');
+	}
+
+	private syncModuleObservers(cfg: IConfig): void {
+		this.updateObserver(
+			'enter',
+			cfg.welcomeMessage,
+			() => this.enterObserver.observe((event) => this.eventBus.emit(event.type, event)),
+			() => this.enterObserver.disconnect(),
+		);
+		this.updateObserver(
+			'highLevelEnter',
+			cfg.highLevelUserWelcomeMessage,
+			() => this.highLevelObserver.observe((event) => this.eventBus.emit(event.type, event)),
+			() => this.highLevelObserver.disconnect(),
+		);
+		this.updateObserver(
+			'like',
+			cfg.thankLikeMessage,
+			() => this.likeObserver.observe((event) => this.eventBus.emit(event.type, event)),
+			() => this.likeObserver.disconnect(),
+		);
+		this.updateObserver(
+			'mention',
+			cfg.mentionReply,
+			() => this.chatObserver.observe((event) => this.eventBus.emit(event.type, event)),
+			() => this.chatObserver.disconnect(),
+		);
+		this.updateObserver(
+			'gift',
+			cfg.thankGiftMessage,
+			() => this.giftObserver.observe((event) => this.eventBus.emit(event.type, event)),
+			() => this.giftObserver.disconnect(),
+		);
+	}
+
+	private updateObserver(
+		key: string,
+		enabled: boolean,
+		start: () => void,
+		stop: () => void,
+	): void {
+		const active = this.activeObservers.has(key);
+		if (enabled && !active) {
+			start();
+			this.activeObservers.add(key);
+			return;
+		}
+
+		if (!enabled && active) {
+			stop();
+			this.activeObservers.delete(key);
+		}
+	}
+
+	private disconnectAllObservers(): void {
+		this.enterObserver.disconnect();
+		this.highLevelObserver.disconnect();
+		this.likeObserver.disconnect();
+		this.chatObserver.disconnect();
+		this.giftObserver.disconnect();
+		this.activeObservers.clear();
 	}
 }

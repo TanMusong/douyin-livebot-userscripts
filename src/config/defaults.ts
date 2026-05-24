@@ -3,6 +3,7 @@ import type { IConfig, IStreamerInfo } from './types';
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
 
 export const config: IConfig = {
+	enabled: false,
 	robotName: env.VITE_LIVEBOT_ROBOT_NAME ?? 'LiveBot',
 	aiEnabled: false,
 	aiModel: env.VITE_LIVEBOT_AI_MODEL ?? '',
@@ -18,6 +19,7 @@ export const config: IConfig = {
 	welcomeMessage: false,
 	highLevelUserWelcomeMessage: false,
 	thankLikeMessage: false,
+	mentionReply: false,
 	aiChat: false,
 	thankGiftMessage: false,
 	welcomeMessageCooldown: 60000,

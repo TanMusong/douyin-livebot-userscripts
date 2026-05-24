@@ -3,19 +3,28 @@ import { GIFT_CONTAINER } from '../platform/douyin/selectors';
 import { Module } from '../shared/modules';
 import type { BotGiftEvent } from '../types/chat';
 import { log } from '../utils/logger';
-
 import { loadConfig } from '../config/store';
+import { BaseObserver } from './base.observer';
 
-export class GiftObserver {
+export class GiftObserver extends BaseObserver {
+  private callback?: (event: BotGiftEvent) => void;
 
   private lastGiftKey = '';
 
-  public constructor() { }
-
   public observe(callback: (event: BotGiftEvent) => void): void {
+    this.callback = callback;
+    this.start();
+  }
+
+  protected connect(): void {
+    const callback = this.callback;
+    if (!callback || !this.isRunning) {
+      return;
+    }
+
     const giftTray = document.querySelector(GIFT_CONTAINER);
     if (!giftTray) {
-      window.setTimeout(() => this.observe(callback), 1000);
+      this.scheduleReconnect(() => this.connect());
       return;
     }
 
@@ -59,7 +68,13 @@ export class GiftObserver {
       subtree: true,
       characterData: true,
     })
+    this.setMutationObserver(observer);
 
     log.info(Module.GIFT, '礼物监听器已启动')
+  }
+
+  public override disconnect(): void {
+    super.disconnect();
+    this.lastGiftKey = '';
   }
 }

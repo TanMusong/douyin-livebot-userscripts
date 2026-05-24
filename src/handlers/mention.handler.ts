@@ -16,6 +16,9 @@ export class MentionHandler {
 
 	public async handle(event: BotMentionEvent): Promise<void> {
 		const cfg = loadConfig();
+		if (!cfg.mentionReply) {
+			return;
+		}
 		if (!cfg.aiChat) {
 			await this.chatService.send(this.replyService.buildMention(event.username, cfg), Module.CHAT);
 			return;

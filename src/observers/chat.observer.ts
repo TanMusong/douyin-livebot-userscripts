@@ -3,25 +3,34 @@ import { CHATROOM_ID, CHAT_LIST_QUERY } from '../platform/douyin/selectors';
 import { Module } from '../shared/modules';
 import type { BotChatEvent } from '../types/chat';
 import { log } from '../utils/logger';
-
 import { loadConfig } from '../config/store';
+import { BaseObserver } from './base.observer';
 
-export class ChatObserver {
+export class ChatObserver extends BaseObserver {
+	private callback?: (event: BotChatEvent) => void;
 
 	private lastHandlerId = -1;
 
-	public constructor() { }
-
 	public observe(callback: (event: BotChatEvent) => void): void {
+		this.callback = callback;
+		this.start();
+	}
+
+	protected connect(): void {
+		const callback = this.callback;
+		if (!callback || !this.isRunning) {
+			return;
+		}
+
 		const chatContainer = document.getElementById(CHATROOM_ID);
 		if (!chatContainer) {
-			window.setTimeout(() => this.observe(callback), 1000);
+			this.scheduleReconnect(() => this.connect());
 			return;
 		}
 
 		const chatLists = chatContainer.querySelectorAll(CHAT_LIST_QUERY);
 		if (chatLists.length < 1) {
-			window.setTimeout(() => this.observe(callback), 1000);
+			this.scheduleReconnect(() => this.connect());
 			return;
 		}
 
@@ -57,7 +66,13 @@ export class ChatObserver {
 			childList: true,
 			subtree: true,
 		});
+		this.setMutationObserver(observer);
 
 		log.info(Module.CHAT, '对话消息监听器已启动');
+	}
+
+	public override disconnect(): void {
+		super.disconnect();
+		this.lastHandlerId = -1;
 	}
 }

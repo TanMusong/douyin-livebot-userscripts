@@ -117,7 +117,7 @@ export class LogPanel extends FloatingPanel {
             padding: '8px',
             background: uiTheme.surfaceMuted,
             border: `1px solid ${uiTheme.borderMuted}`,
-            borderRadius: '6px',
+            borderRadius: '0',
         });
 
         // Module selector
@@ -185,7 +185,7 @@ export class LogPanel extends FloatingPanel {
             padding: '8px 8px 48px',
             border: `1px solid ${uiTheme.borderMuted}`,
             background: 'rgba(8, 9, 10, 0.48)',
-            borderRadius: '6px',
+            borderRadius: '0',
             fontSize: '11px',
             lineHeight: '1.4',
             wordBreak: 'break-word',
@@ -221,7 +221,7 @@ export class LogPanel extends FloatingPanel {
             lineHeight: '1.45',
             border: `1px solid ${uiTheme.borderMuted}`,
             borderLeft: `3px solid ${LEVEL_STYLES[level]}`,
-            borderRadius: '6px',
+            borderRadius: '0',
             background: 'rgba(255,255,255,0.035)',
             color: uiTheme.text,
         });
@@ -348,7 +348,7 @@ export class LogPanel extends FloatingPanel {
             padding: '0 8px',
             border: `1px solid ${uiTheme.borderMuted}`,
             cursor: 'pointer',
-            borderRadius: '6px',
+            borderRadius: '0',
             fontSize: '10px',
             letterSpacing: '0',
         });
@@ -364,7 +364,7 @@ export class LogPanel extends FloatingPanel {
         const dot = document.createElement('span');
         dot.style.width = '8px';
         dot.style.height = '8px';
-        dot.style.borderRadius = '999px';
+        dot.style.borderRadius = '0';
         dot.style.flexShrink = '0';
 
         // use your existing level color map

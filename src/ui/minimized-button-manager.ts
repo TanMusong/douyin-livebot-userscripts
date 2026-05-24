@@ -62,7 +62,7 @@ export class MinimizedButtonManager {
       userSelect: 'none',
       outline: 'none',
       boxSizing: 'border-box',
-      borderRadius: '6px',
+      borderRadius: '0',
       top: `${top}px`,
     });
     button.style[side] = `${EDGE_GAP}px`;

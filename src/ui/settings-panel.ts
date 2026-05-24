@@ -62,7 +62,7 @@ export class SettingsPanel extends FloatingPanel {
       padding: '8px',
       background: uiTheme.surfaceMuted,
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '6px',
+      borderRadius: '0',
       boxSizing: 'border-box',
       minHeight: '0',
     });
@@ -73,7 +73,7 @@ export class SettingsPanel extends FloatingPanel {
       padding: '10px',
       background: 'rgba(8, 9, 10, 0.42)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '6px',
+      borderRadius: '0',
       boxSizing: 'border-box',
       minWidth: '0',
     });
@@ -127,7 +127,7 @@ export class SettingsPanel extends FloatingPanel {
         color: uiTheme.textMuted,
         border: '1px solid transparent',
         cursor: 'pointer',
-        borderRadius: '6px',
+        borderRadius: '0',
         fontSize: '12px',
       });
       navItem.addEventListener('click', () => this.showCategory(idx));
@@ -185,7 +185,7 @@ export class SettingsPanel extends FloatingPanel {
         padding: '10px',
         background: 'rgba(255,255,255,0.028)',
         border: `1px solid ${uiTheme.borderMuted}`,
-        borderRadius: '6px',
+        borderRadius: '0',
       });
 
       const sectionHeader = document.createElement('div');
@@ -225,7 +225,7 @@ export class SettingsPanel extends FloatingPanel {
       marginBottom: '8px',
       background: 'rgba(255,255,255,0.035)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '6px',
+      borderRadius: '0',
     });
 
     const label = document.createElement('div');
@@ -521,7 +521,7 @@ export class SettingsPanel extends FloatingPanel {
       padding: '10px',
       background: 'rgba(255,255,255,0.028)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '6px',
+      borderRadius: '0',
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',

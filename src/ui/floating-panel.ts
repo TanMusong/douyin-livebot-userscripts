@@ -121,7 +121,7 @@ export abstract class FloatingPanel {
       background: uiTheme.surface,
       color: uiTheme.text,
       border: `1px solid ${uiTheme.border}`,
-      boxShadow: '0 18px 48px rgba(0,0,0,0.34), 0 0 0 1px rgba(255,255,255,0.035) inset',
+      boxShadow: '0 24px 52px rgba(0,0,0,0.46), 0 0 0 1px rgba(95,228,255,0.2) inset',
       fontSize: '12px',
       letterSpacing: '0',
       userSelect: 'none',
@@ -130,9 +130,9 @@ export abstract class FloatingPanel {
       rowGap: '0',
       outline: 'none',
       zIndex: `${this.state.zIndex}`,
-      borderRadius: '8px',
+      borderRadius: '0',
       overflow: 'hidden',
-      backdropFilter: 'blur(10px)',
+      backdropFilter: 'blur(12px) saturate(130%)',
     });
 
     this.header.className = 'livebot-panel-header';
@@ -145,6 +145,7 @@ export abstract class FloatingPanel {
       background: uiTheme.surfaceRaised,
       cursor: 'grab',
       borderBottom: `1px solid ${uiTheme.border}`,
+      boxShadow: 'inset 0 -1px 0 rgba(57,227,255,0.18)',
       flexShrink: '0',
       boxSizing: 'border-box',
     });

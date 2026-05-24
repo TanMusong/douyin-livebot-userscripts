@@ -40,3 +40,10 @@ export interface AIChatPreset {
 	frequencyPenalty?: number
 	presencePenalty?: number
 }
+
+export interface AIConfigSnapshot {
+	aiEnabled: boolean;
+	aiModel: string;
+	aiApiUrl: string;
+	aiApiKey: string;
+}

@@ -19,4 +19,9 @@ export interface OpenAIChatChoice {
 
 export interface OpenAIChatResponse {
   choices?: OpenAIChatChoice[];
+  error?: {
+    message?: string;
+    type?: string;
+    code?: string;
+  };
 }

@@ -1,5 +1,5 @@
 import { GM_xmlhttpRequest } from '$';
-import type { AIChatPreset } from '../config/types';
+import type { AIChatPreset, AIConfigSnapshot } from '../config/types';
 import { loadConfig } from '../config/store';
 import { Module } from '../shared/modules';
 import type { OpenAIChatRequest, OpenAIChatResponse } from '../types/ai';
@@ -10,7 +10,7 @@ export class AIService {
 
 	public async chat(preset: AIChatPreset, module: Module): Promise<string> {
 		const cfg = loadConfig();
-		if (!cfg.aiApiUrl || !cfg.aiApiKey || !cfg.aiModel) {
+		if (!cfg.aiEnabled || !cfg.aiApiUrl || !cfg.aiApiKey || !cfg.aiModel) {
 			log.warn(module, 'AI配置未完成，跳过AI调用');
 			throw new Error('AI配置未完成');
 		}
@@ -28,13 +28,43 @@ export class AIService {
 			max_completion_tokens: preset.maxTokens ?? 80,
 		};
 
+		return this.sendChatRequest(requestBody, cfg.aiApiUrl, cfg.aiApiKey, module);
+	}
+
+	public async testChat(snapshot: AIConfigSnapshot): Promise<void> {
+		if (!snapshot.aiEnabled || !snapshot.aiApiUrl || !snapshot.aiApiKey || !snapshot.aiModel) {
+			throw new Error('AI配置未完成');
+		}
+
+		const requestBody: OpenAIChatRequest = {
+			model: snapshot.aiModel,
+			messages: [
+				{ role: 'system', content: '你是一个直播助手配置测试机器人。请简短回复“测试通过”。' },
+				{ role: 'user', content: '请回复：测试通过' },
+			],
+			temperature: 0.2,
+			top_p: 1,
+			frequency_penalty: 0,
+			presence_penalty: 0,
+			max_completion_tokens: 32,
+		};
+
+		await this.sendChatRequest(requestBody, snapshot.aiApiUrl, snapshot.aiApiKey, Module.CORE);
+	}
+
+	private sendChatRequest(
+		requestBody: OpenAIChatRequest,
+		url: string,
+		apiKey: string,
+		module: Module,
+	): Promise<string> {
 		return new Promise<string>((resolve, reject) => {
 			GM_xmlhttpRequest({
 				method: 'POST',
-				url: cfg.aiApiUrl,
+				url,
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${cfg.aiApiKey}`,
+					Authorization: `Bearer ${apiKey}`,
 				},
 				data: JSON.stringify(requestBody),
 				onload: (response): void => {

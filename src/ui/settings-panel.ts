@@ -3,20 +3,26 @@ import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
 import { loadConfig, saveConfigPartial } from '../config/store';
-import type { IConfig } from '../config/types';
+import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
+import { AIService } from '../services/ai.service';
 
 export class SettingsPanel extends FloatingPanel {
   private savedConfig: IConfig;
   private draftConfig: IConfig;
   private isDirty = false;
+  private aiTestState: 'idle' | 'testing' | 'passed' | 'failed' = 'idle';
+  private aiTestMessage = '未测试';
+  private aiTestStatus?: HTMLElement;
+  private aiTestButton?: HTMLButtonElement;
   private activeCategoryIndex = 0;
   private statusText?: HTMLElement;
   private saveButton?: HTMLButtonElement;
   private cancelButton?: HTMLButtonElement;
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
+  private readonly aiService = new AIService();
 
   protected get title(): string {
     return '设置';
@@ -168,6 +174,10 @@ export class SettingsPanel extends FloatingPanel {
 
     this.rightContent.appendChild(header);
 
+    if (cat.id === 'ai') {
+      this.rightContent.appendChild(this.createAiTestRow());
+    }
+
     cat.sections.forEach((section) => {
       const sectionCard = document.createElement('div');
       applyStyles(sectionCard, {
@@ -197,6 +207,7 @@ export class SettingsPanel extends FloatingPanel {
 
       this.rightContent!.appendChild(sectionCard);
     });
+    this.updateAiTestUi();
   }
 
   private createFieldRow(field: FieldSchema): HTMLElement | null {
@@ -407,6 +418,7 @@ export class SettingsPanel extends FloatingPanel {
     const topLevelKey = key as keyof IConfig;
     const typedValue = value as IConfig[typeof topLevelKey];
     (this.draftConfig as unknown as Record<string, unknown>)[topLevelKey as string] = typedValue;
+    this.invalidateAiTestIfNeeded(topLevelKey);
     this.markDirtyAndRefresh();
   }
 
@@ -444,13 +456,9 @@ export class SettingsPanel extends FloatingPanel {
       return;
     }
 
-    if (this.isDirty) {
-      this.statusText.textContent = '有未保存修改';
-      this.statusText.style.color = uiTheme.warn;
-    } else {
-      this.statusText.textContent = '已保存';
-      this.statusText.style.color = uiTheme.textDim;
-    }
+    const hint = this.getSaveHint();
+    this.statusText.textContent = hint;
+    this.statusText.style.color = this.isDirty ? uiTheme.warn : uiTheme.textDim;
     this.saveButton.disabled = !this.isDirty;
     this.cancelButton.disabled = !this.isDirty;
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
@@ -461,9 +469,16 @@ export class SettingsPanel extends FloatingPanel {
     if (!this.isDirty) {
       return;
     }
+    if (!this.canSaveCurrentDraft()) {
+      this.syncFooterState();
+      this.refreshActiveCategory();
+      return;
+    }
     saveConfigPartial(this.draftConfig);
     this.savedConfig = this.cloneConfig(this.draftConfig);
     this.isDirty = false;
+    this.aiTestState = 'idle';
+    this.aiTestMessage = '未测试';
     this.syncFooterState();
     this.refreshActiveCategory();
   }
@@ -474,6 +489,8 @@ export class SettingsPanel extends FloatingPanel {
     }
     this.draftConfig = this.cloneConfig(this.savedConfig);
     this.isDirty = false;
+    this.aiTestState = 'idle';
+    this.aiTestMessage = '未测试';
     this.syncFooterState();
     this.refreshActiveCategory();
   }
@@ -495,5 +512,138 @@ export class SettingsPanel extends FloatingPanel {
       ...cfg,
       nonAiReplies: { ...cfg.nonAiReplies },
     };
+  }
+
+  private createAiTestRow(): HTMLElement {
+    const wrapper = document.createElement('div');
+    applyStyles(wrapper, {
+      marginBottom: '10px',
+      padding: '10px',
+      background: 'rgba(255,255,255,0.028)',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '6px',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: '8px',
+    });
+
+    const left = document.createElement('div');
+    applyStyles(left, {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+    });
+    const title = document.createElement('span');
+    title.textContent = 'AI 连接测试';
+    applyStyles(title, { color: uiTheme.text, fontSize: '12px', fontWeight: '600' });
+    this.aiTestStatus = document.createElement('span');
+    applyStyles(this.aiTestStatus, { color: uiTheme.textDim, fontSize: '11px' });
+    left.append(title, this.aiTestStatus);
+
+    this.aiTestButton = document.createElement('button');
+    this.aiTestButton.type = 'button';
+    this.aiTestButton.textContent = '测试';
+    styleActionButton(this.aiTestButton, 'accent');
+    this.aiTestButton.addEventListener('click', () => {
+      void this.runAiTest();
+    });
+
+    wrapper.append(left, this.aiTestButton);
+    return wrapper;
+  }
+
+  private async runAiTest(): Promise<void> {
+    this.aiTestState = 'testing';
+    this.aiTestMessage = '测试中...';
+    this.updateAiTestUi();
+    this.syncFooterState();
+
+    try {
+      await this.aiService.testChat(this.getAiSnapshot(this.draftConfig));
+      this.aiTestState = 'passed';
+      this.aiTestMessage = '测试通过';
+    } catch (error) {
+      this.aiTestState = 'failed';
+      const message = error instanceof Error ? error.message : '测试失败';
+      this.aiTestMessage = `测试失败: ${message}`;
+    }
+
+    this.updateAiTestUi();
+    this.syncFooterState();
+  }
+
+  private updateAiTestUi(): void {
+    if (!this.aiTestStatus || !this.aiTestButton) {
+      return;
+    }
+    this.aiTestStatus.textContent = this.aiTestMessage;
+    this.aiTestButton.disabled = this.aiTestState === 'testing';
+    this.aiTestButton.style.opacity = this.aiTestButton.disabled ? '0.55' : '1';
+
+    if (this.aiTestState === 'passed') {
+      this.aiTestStatus.style.color = uiTheme.positive;
+    } else if (this.aiTestState === 'failed') {
+      this.aiTestStatus.style.color = uiTheme.danger;
+    } else if (this.aiTestState === 'testing') {
+      this.aiTestStatus.style.color = uiTheme.info;
+    } else {
+      this.aiTestStatus.style.color = uiTheme.textDim;
+    }
+  }
+
+  private getAiSnapshot(cfg: IConfig): AIConfigSnapshot {
+    return {
+      aiEnabled: cfg.aiEnabled,
+      aiModel: cfg.aiModel,
+      aiApiUrl: cfg.aiApiUrl,
+      aiApiKey: cfg.aiApiKey,
+    };
+  }
+
+  private isAiConfigDirty(): boolean {
+    const draft = this.getAiSnapshot(this.draftConfig);
+    const saved = this.getAiSnapshot(this.savedConfig);
+    return (
+      draft.aiEnabled !== saved.aiEnabled ||
+      draft.aiModel !== saved.aiModel ||
+      draft.aiApiUrl !== saved.aiApiUrl ||
+      draft.aiApiKey !== saved.aiApiKey
+    );
+  }
+
+  private invalidateAiTestIfNeeded(key: keyof IConfig): void {
+    if (key !== 'aiEnabled' && key !== 'aiModel' && key !== 'aiApiUrl' && key !== 'aiApiKey') {
+      return;
+    }
+    this.aiTestState = 'idle';
+    this.aiTestMessage = '未测试';
+    this.updateAiTestUi();
+  }
+
+  private canSaveCurrentDraft(): boolean {
+    if (!this.isAiConfigDirty()) {
+      return true;
+    }
+    if (!this.draftConfig.aiEnabled) {
+      return true;
+    }
+    if (this.aiTestState === 'passed') {
+      return true;
+    }
+    this.aiTestState = 'failed';
+    this.aiTestMessage = '请先完成 AI 测试并通过后再保存 AI 配置';
+    this.updateAiTestUi();
+    return false;
+  }
+
+  private getSaveHint(): string {
+    if (!this.isDirty) {
+      return '已保存';
+    }
+    if (this.isAiConfigDirty() && this.draftConfig.aiEnabled && this.aiTestState !== 'passed') {
+      return 'AI配置已修改，需测试通过后保存';
+    }
+    return '有未保存修改';
   }
 }

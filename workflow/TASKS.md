@@ -179,9 +179,9 @@ AI 必须：
 
 ## 3. 当前任务进度
 
-Current Task Index: 8
+Current Task Index: 9
 
-Status: pending
+Status: completed
 
 Last Updated: 2026-05-25
 
@@ -189,7 +189,7 @@ Last Updated: 2026-05-25
 
 - 当前任务列表由用户于 2026-05-23 重新生成。
 - 任务必须按编号顺序执行。
-- 当前下一项可执行任务为任务 9。
+- 当前任务列表已全部完成。
 
 ## 4. 任务列表
 
@@ -557,7 +557,7 @@ Status: completed
 
 ### 9. 全量集成验证与 workflow 状态收口
 
-Status: pending
+Status: completed
 
 目标：
 
@@ -583,3 +583,11 @@ Status: pending
 
 - 本任务只做集成修正和验证，不新增需求范围。
 - 若发现需要大范围返工，必须标记 blocked 并说明原因。
+
+完成记录：
+
+- 已完成关键路径集成检查：总开关与模块动态监听、非 AI 回复配置、AI 测试门禁、设置保存流程、打赏弹层交互、UI 状态持久化。
+- 已核对任务 1-8 的实现与 `TASKS.md`/`MEMORY.md` 描述一致，无需额外业务返工。
+- 已更新 `workflow/STYLEGUIDE.md` 使 UI 主题规范与当前无圆角半透明科技风实现一致。
+- 已更新 `workflow/TASKS.md`、`workflow/MEMORY.md`、`workflow/STYLEGUIDE.md` 的最终状态收口。
+- 已执行 `npm run build`，构建通过。

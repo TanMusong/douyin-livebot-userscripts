@@ -126,7 +126,7 @@ export function buildWelcomePrompt(
 ${recentRepliesText}
 
 规则：
-- 避免重复句式
+- 避免与发送过的消息使用重复欢迎句式
 - 欢迎用户
 - 热情
 - 有亲和力

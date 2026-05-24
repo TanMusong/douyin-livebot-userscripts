@@ -7,6 +7,7 @@ import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 import { AIService } from '../services/ai.service';
+import { DonationPopover } from './donation-popover';
 
 export class SettingsPanel extends FloatingPanel {
   private savedConfig: IConfig;
@@ -23,6 +24,7 @@ export class SettingsPanel extends FloatingPanel {
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
   private readonly aiService = new AIService();
+  private readonly donationPopover = new DonationPopover();
 
   protected get title(): string {
     return '设置';
@@ -133,6 +135,7 @@ export class SettingsPanel extends FloatingPanel {
       navItem.addEventListener('click', () => this.showCategory(idx));
       this.leftNav!.appendChild(navItem);
     });
+    this.appendDonationButton();
 
     const contentWrap = document.createElement('div');
     applyStyles(contentWrap, {
@@ -512,6 +515,28 @@ export class SettingsPanel extends FloatingPanel {
       ...cfg,
       nonAiReplies: { ...cfg.nonAiReplies },
     };
+  }
+
+  private appendDonationButton(): void {
+    if (!this.leftNav) {
+      return;
+    }
+    const spacer = document.createElement('div');
+    spacer.style.flex = '1';
+    this.leftNav.appendChild(spacer);
+
+    const donateBtn = document.createElement('button');
+    donateBtn.type = 'button';
+    donateBtn.textContent = '打赏';
+    styleActionButton(donateBtn, 'accent');
+    donateBtn.style.width = '100%';
+    donateBtn.style.height = '30px';
+    donateBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.donationPopover.open(donateBtn);
+    });
+    this.leftNav.appendChild(donateBtn);
   }
 
   private createAiTestRow(): HTMLElement {

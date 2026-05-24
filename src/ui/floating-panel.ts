@@ -70,6 +70,9 @@ export abstract class FloatingPanel {
     if (this.state.minimized) {
       return;
     }
+    if (!this.beforeMinimize()) {
+      return;
+    }
 
     this.state.minimized = true;
     this.root.style.display = 'none';
@@ -99,6 +102,9 @@ export abstract class FloatingPanel {
 
   protected abstract get title(): string;
   protected abstract renderBody(): HTMLElement;
+  protected beforeMinimize(): boolean {
+    return true;
+  }
 
   protected buildPanel(): void {
     this.root.className = 'livebot-panel-root';

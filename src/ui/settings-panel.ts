@@ -2,13 +2,19 @@ import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
-import { loadConfig, saveConfigKey } from '../config/store';
+import { loadConfig, saveConfigPartial } from '../config/store';
 import type { IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 
 export class SettingsPanel extends FloatingPanel {
-  private currentConfig: IConfig;
+  private savedConfig: IConfig;
+  private draftConfig: IConfig;
+  private isDirty = false;
+  private activeCategoryIndex = 0;
+  private statusText?: HTMLElement;
+  private saveButton?: HTMLButtonElement;
+  private cancelButton?: HTMLButtonElement;
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
 
@@ -27,7 +33,9 @@ export class SettingsPanel extends FloatingPanel {
     });
     // reference logPanel parameter to avoid unused parameter TS error
     void logPanel;
-    this.currentConfig = loadConfig();
+    const cfg = loadConfig();
+    this.savedConfig = this.cloneConfig(cfg);
+    this.draftConfig = this.cloneConfig(cfg);
   }
 
   protected renderBody(): HTMLElement {
@@ -63,6 +71,43 @@ export class SettingsPanel extends FloatingPanel {
       boxSizing: 'border-box',
       minWidth: '0',
     });
+    this.statusText = document.createElement('span');
+    applyStyles(this.statusText, {
+      fontSize: '11px',
+      color: uiTheme.textDim,
+    });
+
+    this.saveButton = document.createElement('button');
+    this.saveButton.type = 'button';
+    this.saveButton.textContent = '保存';
+    styleActionButton(this.saveButton);
+    this.saveButton.addEventListener('click', () => this.handleSave());
+
+    this.cancelButton = document.createElement('button');
+    this.cancelButton.type = 'button';
+    this.cancelButton.textContent = '取消';
+    styleActionButton(this.cancelButton);
+    this.cancelButton.addEventListener('click', () => this.handleCancel());
+
+    const footerActions = document.createElement('div');
+    applyStyles(footerActions, {
+      display: 'flex',
+      gap: '8px',
+      alignItems: 'center',
+    });
+    footerActions.append(this.cancelButton, this.saveButton);
+
+    const footer = document.createElement('div');
+    applyStyles(footer, {
+      marginTop: '8px',
+      paddingTop: '8px',
+      borderTop: `1px solid ${uiTheme.borderMuted}`,
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      minHeight: '34px',
+    });
+    footer.append(this.statusText, footerActions);
 
     configSchema.forEach((cat, idx) => {
       const navItem = document.createElement('button');
@@ -83,15 +128,25 @@ export class SettingsPanel extends FloatingPanel {
       this.leftNav!.appendChild(navItem);
     });
 
-    container.append(this.leftNav, this.rightContent);
+    const contentWrap = document.createElement('div');
+    applyStyles(contentWrap, {
+      display: 'flex',
+      flexDirection: 'column',
+      minHeight: '0',
+    });
+    contentWrap.append(this.rightContent, footer);
+
+    container.append(this.leftNav, contentWrap);
 
     this.showCategory(0);
+    this.syncFooterState();
 
     return container;
   }
 
   private showCategory(index: number): void {
     if (!this.rightContent || !this.leftNav) return;
+    this.activeCategoryIndex = index;
     Array.from(this.leftNav.children).forEach((c, i) => {
       const btn = c as HTMLButtonElement;
       btn.style.background = i === index ? uiTheme.accentSoft : 'transparent';
@@ -330,10 +385,10 @@ export class SettingsPanel extends FloatingPanel {
   private getFieldValue(key: ConfigFieldKey): unknown {
     if (key.startsWith('nonAiReplies.')) {
       const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
-      return this.currentConfig.nonAiReplies[replyKey];
+      return this.draftConfig.nonAiReplies[replyKey];
     }
 
-    return this.currentConfig[key as keyof IConfig];
+    return this.draftConfig[key as keyof IConfig];
   }
 
   private setFieldValue(field: WritableFieldSchema, value: string | number | boolean): void {
@@ -341,20 +396,18 @@ export class SettingsPanel extends FloatingPanel {
     if (key.startsWith('nonAiReplies.')) {
       const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
       const nextReplies = {
-        ...this.currentConfig.nonAiReplies,
+        ...this.draftConfig.nonAiReplies,
         [replyKey]: String(value),
       };
-      this.currentConfig.nonAiReplies = nextReplies;
-      saveConfigKey('nonAiReplies', nextReplies);
-      this.refreshActiveCategory();
+      this.draftConfig.nonAiReplies = nextReplies;
+      this.markDirtyAndRefresh();
       return;
     }
 
     const topLevelKey = key as keyof IConfig;
     const typedValue = value as IConfig[typeof topLevelKey];
-    saveConfigKey(topLevelKey, typedValue);
-    (this.currentConfig as unknown as Record<string, unknown>)[topLevelKey as string] = typedValue;
-    this.refreshActiveCategory();
+    (this.draftConfig as unknown as Record<string, unknown>)[topLevelKey as string] = typedValue;
+    this.markDirtyAndRefresh();
   }
 
   private getNumberDisplayValue(field: WritableFieldSchema, value: number): number {
@@ -374,16 +427,73 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private refreshActiveCategory(): void {
-    if (!this.leftNav) {
+    if (!this.leftNav || !this.rightContent) {
+      return;
+    }
+    this.showCategory(this.activeCategoryIndex);
+  }
+
+  private markDirtyAndRefresh(): void {
+    this.isDirty = true;
+    this.syncFooterState();
+    this.refreshActiveCategory();
+  }
+
+  private syncFooterState(): void {
+    if (!this.statusText || !this.saveButton || !this.cancelButton) {
       return;
     }
 
-    const activeIndex = Array.from(this.leftNav.children).findIndex(
-      (item) => (item as HTMLButtonElement).style.background === uiTheme.accentSoft,
-    );
-
-    if (activeIndex >= 0) {
-      this.showCategory(activeIndex);
+    if (this.isDirty) {
+      this.statusText.textContent = '有未保存修改';
+      this.statusText.style.color = uiTheme.warn;
+    } else {
+      this.statusText.textContent = '已保存';
+      this.statusText.style.color = uiTheme.textDim;
     }
+    this.saveButton.disabled = !this.isDirty;
+    this.cancelButton.disabled = !this.isDirty;
+    this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
+    this.cancelButton.style.opacity = this.isDirty ? '1' : '0.55';
+  }
+
+  private handleSave(): void {
+    if (!this.isDirty) {
+      return;
+    }
+    saveConfigPartial(this.draftConfig);
+    this.savedConfig = this.cloneConfig(this.draftConfig);
+    this.isDirty = false;
+    this.syncFooterState();
+    this.refreshActiveCategory();
+  }
+
+  private handleCancel(): void {
+    if (!this.isDirty) {
+      return;
+    }
+    this.draftConfig = this.cloneConfig(this.savedConfig);
+    this.isDirty = false;
+    this.syncFooterState();
+    this.refreshActiveCategory();
+  }
+
+  protected override beforeMinimize(): boolean {
+    if (!this.isDirty) {
+      return true;
+    }
+    const shouldDiscard = window.confirm('当前有未保存修改，确认放弃并关闭设置面板吗？');
+    if (!shouldDiscard) {
+      return false;
+    }
+    this.handleCancel();
+    return true;
+  }
+
+  private cloneConfig(cfg: IConfig): IConfig {
+    return {
+      ...cfg,
+      nonAiReplies: { ...cfg.nonAiReplies },
+    };
   }
 }

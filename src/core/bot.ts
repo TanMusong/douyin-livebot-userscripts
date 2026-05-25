@@ -8,6 +8,7 @@ import { GiftObserver } from '../observers/gift.observer';
 import { HighLevelObserver } from '../observers/high-level.observer';
 import { LikeObserver } from '../observers/like.observer';
 import { CHATROOM_SELECTOR } from '../platform/douyin/selectors';
+import { resolveDouyinIdentity, waitForStreamerName } from '../platform/douyin/identity';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { ReplyService } from '../services/reply.service';
@@ -41,7 +42,6 @@ export class Bot {
 	private readonly mentionHandler = new MentionHandler(
 		this.aiService,
 		this.chatService,
-		this.replyService,
 	);
 	private readonly giftHandler = new GiftHandler(
 		this.cooldownService,
@@ -57,6 +57,7 @@ export class Bot {
 	private readonly activeObservers = new Set<string>();
 
 	private isStarted = false;
+	private hasRequestedAiPermission = false;
 	private unsubscribeConfig?: () => void;
 
 	public constructor() {
@@ -83,6 +84,8 @@ export class Bot {
 			log.error(Module.CORE, '等待聊天室加载超时');
 			return;
 		}
+		this.syncIdentityFromPage();
+		void this.syncStreamerNameAsync();
 
 		saveConfigKey('enabled', false);
 		this.unsubscribeConfig = subscribeConfig((cfg) => {
@@ -107,6 +110,7 @@ export class Bot {
 		if (!this.isStarted) {
 			this.start();
 		}
+		void this.tryAiPermissionWarmup(cfg);
 
 		this.syncModuleObservers(cfg);
 	}
@@ -117,6 +121,7 @@ export class Bot {
 		}
 
 		this.isStarted = true;
+		this.hasRequestedAiPermission = false;
 		log.info(Module.CORE, '脚本总开关已开启，开始监听直播间事件');
 	}
 
@@ -190,5 +195,42 @@ export class Bot {
 		this.chatObserver.disconnect();
 		this.giftObserver.disconnect();
 		this.activeObservers.clear();
+	}
+
+	private syncIdentityFromPage(): void {
+		const identity = resolveDouyinIdentity();
+		if (identity.robotName) {
+			saveConfigKey('robotName', identity.robotName);
+		}
+		saveConfigKey('streamerName', identity.streamerName ?? '');
+	}
+
+	private async syncStreamerNameAsync(): Promise<void> {
+		const streamerName = await waitForStreamerName();
+		if (!streamerName) {
+			return;
+		}
+		saveConfigKey('streamerName', streamerName);
+	}
+
+	private async tryAiPermissionWarmup(cfg: IConfig): Promise<void> {
+		if (this.hasRequestedAiPermission) {
+			return;
+		}
+		if (!cfg.aiEnabled || !cfg.aiApiUrl || !cfg.aiApiKey || !cfg.aiModel) {
+			return;
+		}
+		this.hasRequestedAiPermission = true;
+		try {
+			await this.aiService.testChat({
+				aiEnabled: cfg.aiEnabled,
+				aiModel: cfg.aiModel,
+				aiApiUrl: cfg.aiApiUrl,
+				aiApiKey: cfg.aiApiKey,
+			});
+			log.info(Module.CORE, 'AI权限预热测试通过');
+		} catch (error) {
+			log.warn(Module.CORE, 'AI权限预热测试失败', error);
+		}
 	}
 }

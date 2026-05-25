@@ -2,12 +2,106 @@ import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
-import { loadConfig, saveConfigPartial } from '../config/store';
+import { loadConfig, saveConfigPartial, subscribeConfig } from '../config/store';
 import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 import { AIService } from '../services/ai.service';
 import { DonationPopover } from './donation-popover';
+
+type IconName =
+  | 'gear'
+  | 'chat'
+  | 'spark'
+  | 'info'
+  | 'toggle'
+  | 'bot'
+  | 'timer'
+  | 'gift'
+  | 'at'
+  | 'brain'
+  | 'link'
+  | 'key'
+  | 'star'
+  | 'book';
+
+const ICON_PATHS: Record<IconName, string> = {
+  gear: '<path d="M9.9 1.7h2.2l.4 1.7c.4.1.9.3 1.3.5l1.5-.9 1.6 1.6-.9 1.5c.2.4.4.9.5 1.3l1.7.4v2.2l-1.7.4c-.1.4-.3.9-.5 1.3l.9 1.5-1.6 1.6-1.5-.9c-.4.2-.9.4-1.3.5l-.4 1.7H9.9l-.4-1.7c-.4-.1-.9-.3-1.3-.5l-1.5.9-1.6-1.6.9-1.5c-.2-.4-.4-.9-.5-1.3l-1.7-.4V8l1.7-.4c.1-.4.3-.9.5-1.3l-.9-1.5 1.6-1.6 1.5.9c.4-.2.9-.4 1.3-.5l.4-1.7Z"/><circle cx="11" cy="9.9" r="2.3"/>',
+  chat: '<path d="M3 4.7a2.2 2.2 0 0 1 2.2-2.2h11.6A2.2 2.2 0 0 1 19 4.7v6.1a2.2 2.2 0 0 1-2.2 2.2H9l-3.8 3v-3H5.2A2.2 2.2 0 0 1 3 10.8Z"/><path d="M6.4 7.2h9.2M6.4 10h5.8"/>',
+  spark: '<path d="M10.9 2.2 12.7 6l3.8 1.8-3.8 1.8-1.8 3.8-1.8-3.8L5.3 7.8 9 6Z"/><path d="M16.1 11.8 17 13.7l1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z"/>',
+  info: '<circle cx="11" cy="9.9" r="7.2"/><path d="M11 8.6v5M11 6.1h.01"/>',
+  toggle: '<rect x="2.2" y="5.1" width="17.6" height="9.6" rx="4.8"/><circle cx="14.8" cy="9.9" r="2.6"/>',
+  bot: '<rect x="4.2" y="5.2" width="13.6" height="9.4" rx="2.1"/><path d="M8 9.9h.01M14 9.9h.01M11 2.7v2.5M8.2 13.2h5.6"/>',
+  timer: '<circle cx="11" cy="10.6" r="6.6"/><path d="M11 10.6 13.9 8M8.2 2.7h5.6"/>',
+  gift: '<rect x="3.2" y="7.1" width="15.6" height="10.3" rx="1.8"/><path d="M3.2 10.3h15.6M11 7.1v10.3M8.6 5.1c0-1.2 1.1-2.2 2.4-2.2v4.2H9.5c-.8 0-.9-.6-.9-1.2Zm4.8 0c0-1.2-1.1-2.2-2.4-2.2v4.2h1.5c.8 0 .9-.6.9-1.2Z"/>',
+  at: '<circle cx="11" cy="9.9" r="6.8"/><path d="M14.3 9.9v2.1a1.3 1.3 0 0 0 2.6 0V9.9a5.9 5.9 0 1 0-1.9 4.4"/><circle cx="11" cy="9.9" r="2.3"/>',
+  brain: '<path d="M8.1 5.2a2.6 2.6 0 0 1 4.6-1.6 2.5 2.5 0 0 1 4 2.8 2.6 2.6 0 0 1 .5 4.8 2.5 2.5 0 0 1-2.3 3.7H9.1a2.6 2.6 0 0 1-2.5-3.7 2.6 2.6 0 0 1 .5-5 2.5 2.5 0 0 1 1-.9Z"/><path d="M9.1 8.4h3.5M11 8.4v5.1M12.6 10.8h2.4"/>',
+  link: '<path d="m8 12.8-1.7 1.7a3 3 0 0 1-4.3-4.3l2.8-2.8A3 3 0 0 1 9 7.1"/><path d="m14 7 1.7-1.7a3 3 0 1 1 4.3 4.3l-2.8 2.8A3 3 0 0 1 13 12.7"/><path d="M7.9 9.9h6.2"/>',
+  key: '<circle cx="7" cy="9.9" r="2.5"/><path d="M9.4 9.9h8.4M14.3 9.9v2.1M16.7 9.9v1.2"/>',
+  star: '<path d="m11 2.8 2.3 4.6 5.1.7-3.7 3.5.9 5-4.6-2.4-4.6 2.4.9-5-3.7-3.5 5.1-.7Z"/>',
+  book: '<path d="M4.1 3.8h10.5a2.2 2.2 0 0 1 2.2 2.2V16a2 2 0 0 0-2-2H4.1Z"/><path d="M4.1 3.8v10.3a2 2 0 0 0 2 2h10.7"/>',
+};
+
+const CATEGORY_ICONS: Record<string, IconName> = {
+  general: 'gear',
+  features: 'chat',
+  ai: 'spark',
+  about: 'info',
+};
+
+const SECTION_ICONS: Record<string, IconName> = {
+  runtime: 'gear',
+  welcome: 'chat',
+  'high-level-welcome': 'star',
+  like: 'chat',
+  gift: 'gift',
+  mention: 'at',
+  chat: 'at',
+  provider: 'brain',
+  'about-content': 'book',
+};
+
+const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
+  enabled: 'toggle',
+  robotName: 'bot',
+  streamerName: 'bot',
+  welcomeMessage: 'chat',
+  welcomeMessageCooldown: 'timer',
+  'nonAiReplies.welcome': 'chat',
+  highLevelUserWelcomeMessage: 'star',
+  highLevelUserWelcomeMessageCooldown: 'timer',
+  'nonAiReplies.highLevelWelcome': 'chat',
+  thankLikeMessage: 'chat',
+  thankLikeMessageCooldown: 'timer',
+  'nonAiReplies.like': 'chat',
+  thankGiftMessage: 'gift',
+  thankGiftMessageCooldown: 'timer',
+  'nonAiReplies.gift': 'chat',
+  welcomeEmojiPool: 'spark',
+  highLevelWelcomeEmojiPool: 'spark',
+  likeEmojiPool: 'spark',
+  giftEmojiPool: 'spark',
+  mentionReply: 'at',
+  'nonAiReplies.mention': 'chat',
+  aiEnabled: 'spark',
+  aiModel: 'brain',
+  aiApiUrl: 'link',
+  aiApiKey: 'key',
+};
+
+const MESSAGE_TEXT_KEYS: ConfigFieldKey[] = [
+  'nonAiReplies.welcome',
+  'nonAiReplies.highLevelWelcome',
+  'nonAiReplies.like',
+  'nonAiReplies.gift',
+];
+
+const EMOJI_POOL_KEYS: ConfigFieldKey[] = [
+  'welcomeEmojiPool',
+  'highLevelWelcomeEmojiPool',
+  'likeEmojiPool',
+  'giftEmojiPool',
+];
 
 export class SettingsPanel extends FloatingPanel {
   private savedConfig: IConfig;
@@ -20,7 +114,7 @@ export class SettingsPanel extends FloatingPanel {
   private activeCategoryIndex = 0;
   private statusText?: HTMLElement;
   private saveButton?: HTMLButtonElement;
-  private cancelButton?: HTMLButtonElement;
+  private footerBar?: HTMLElement;
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
   private readonly aiService = new AIService();
@@ -35,23 +129,31 @@ export class SettingsPanel extends FloatingPanel {
       left: 500,
       top: 18,
       width: 560,
-      height: 380,
-      minimized: false,
+      height: 420,
+      minimized: true,
       zIndex: 1090,
     });
-    // reference logPanel parameter to avoid unused parameter TS error
     void logPanel;
     const cfg = loadConfig();
     this.savedConfig = this.cloneConfig(cfg);
     this.draftConfig = this.cloneConfig(cfg);
+    subscribeConfig((next) => {
+      this.savedConfig.robotName = next.robotName;
+      this.savedConfig.streamerName = next.streamerName;
+      if (!this.isDirty) {
+        this.draftConfig.robotName = next.robotName;
+        this.draftConfig.streamerName = next.streamerName;
+      }
+      this.refreshActiveCategory();
+    });
   }
 
   protected renderBody(): HTMLElement {
     const container = document.createElement('div');
     applyStyles(container, {
       display: 'grid',
-      gridTemplateColumns: '132px minmax(0, 1fr)',
-      gap: '12px',
+      gridTemplateColumns: '136px minmax(0, 1fr)',
+      gap: '10px',
       height: '100%',
       minHeight: '0',
     });
@@ -60,11 +162,11 @@ export class SettingsPanel extends FloatingPanel {
     applyStyles(this.leftNav, {
       display: 'flex',
       flexDirection: 'column',
-      gap: '6px',
-      padding: '8px',
-      background: uiTheme.surfaceMuted,
+      gap: '8px',
+      padding: '10px',
+      background: 'rgba(20, 30, 58, 0.5)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '0',
+      borderRadius: '10px',
       boxSizing: 'border-box',
       minHeight: '0',
     });
@@ -72,69 +174,78 @@ export class SettingsPanel extends FloatingPanel {
     this.rightContent = document.createElement('div');
     applyStyles(this.rightContent, {
       overflowY: 'auto',
-      padding: '10px',
-      background: 'rgba(8, 9, 10, 0.42)',
+      padding: '10px 12px',
+      background: 'rgba(8, 13, 30, 0.62)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '0',
+      borderRadius: '10px 10px 0 0',
       boxSizing: 'border-box',
       minWidth: '0',
+      flex: '1',
     });
+
+    this.footerBar = document.createElement('div');
+    applyStyles(this.footerBar, {
+      height: '56px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderTop: 'none',
+      borderRadius: '0 0 10px 10px',
+      background: 'rgba(14, 22, 42, 0.72)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '0 12px',
+      boxSizing: 'border-box',
+      gap: '8px',
+    });
+
     this.statusText = document.createElement('span');
     applyStyles(this.statusText, {
       fontSize: '11px',
       color: uiTheme.textDim,
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      minWidth: '0',
+      flex: '1',
     });
 
     this.saveButton = document.createElement('button');
     this.saveButton.type = 'button';
     this.saveButton.textContent = '保存';
-    styleActionButton(this.saveButton);
+    styleActionButton(this.saveButton, 'accent');
+    applyStyles(this.saveButton, {
+      minWidth: '96px',
+      marginLeft: 'auto',
+    });
     this.saveButton.addEventListener('click', () => this.handleSave());
-
-    this.cancelButton = document.createElement('button');
-    this.cancelButton.type = 'button';
-    this.cancelButton.textContent = '取消';
-    styleActionButton(this.cancelButton);
-    this.cancelButton.addEventListener('click', () => this.handleCancel());
-
-    const footerActions = document.createElement('div');
-    applyStyles(footerActions, {
-      display: 'flex',
-      gap: '8px',
-      alignItems: 'center',
-    });
-    footerActions.append(this.cancelButton, this.saveButton);
-
-    const footer = document.createElement('div');
-    applyStyles(footer, {
-      marginTop: '8px',
-      paddingTop: '8px',
-      borderTop: `1px solid ${uiTheme.borderMuted}`,
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      minHeight: '34px',
-    });
-    footer.append(this.statusText, footerActions);
 
     configSchema.forEach((cat, idx) => {
       const navItem = document.createElement('button');
       navItem.type = 'button';
-      navItem.textContent = cat.label;
+      navItem.dataset.navType = 'category';
       applyStyles(navItem, {
-        height: '30px',
+        height: '34px',
         textAlign: 'left',
         padding: '0 10px',
         background: 'transparent',
         color: uiTheme.textMuted,
         border: '1px solid transparent',
         cursor: 'pointer',
-        borderRadius: '0',
+        borderRadius: '10px',
         fontSize: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
       });
+      const icon = document.createElement('span');
+      icon.append(this.createIcon(CATEGORY_ICONS[cat.id] ?? 'info'));
+      const text = document.createElement('span');
+      text.textContent = cat.label;
+      navItem.append(icon, text);
       navItem.addEventListener('click', () => this.showCategory(idx));
       this.leftNav!.appendChild(navItem);
     });
+
     this.appendDonationButton();
 
     const contentWrap = document.createElement('div');
@@ -143,21 +254,27 @@ export class SettingsPanel extends FloatingPanel {
       flexDirection: 'column',
       minHeight: '0',
     });
-    contentWrap.append(this.rightContent, footer);
 
+    this.footerBar.append(this.statusText, this.saveButton);
+    contentWrap.append(this.rightContent, this.footerBar);
     container.append(this.leftNav, contentWrap);
 
     this.showCategory(0);
     this.syncFooterState();
-
     return container;
   }
 
   private showCategory(index: number): void {
-    if (!this.rightContent || !this.leftNav) return;
+    if (!this.rightContent || !this.leftNav) {
+      return;
+    }
+
     this.activeCategoryIndex = index;
     Array.from(this.leftNav.children).forEach((c, i) => {
       const btn = c as HTMLButtonElement;
+      if (btn.type !== 'button' || btn.dataset.navType !== 'category') {
+        return;
+      }
       btn.style.background = i === index ? uiTheme.accentSoft : 'transparent';
       btn.style.border = i === index ? `1px solid ${uiTheme.border}` : '1px solid transparent';
       btn.style.color = i === index ? uiTheme.text : uiTheme.textMuted;
@@ -166,50 +283,65 @@ export class SettingsPanel extends FloatingPanel {
     const cat = configSchema[index];
     this.rightContent.innerHTML = '';
 
-    const header = document.createElement('div');
-    header.textContent = cat.label;
-    applyStyles(header, {
-      fontSize: '13px',
-      fontWeight: '700',
-      color: uiTheme.text,
-      marginBottom: '10px',
-    });
+    const showSave = cat.id !== 'about';
+    if (this.saveButton) {
+      this.saveButton.style.display = showSave ? 'inline-flex' : 'none';
+    }
+    if (this.statusText) {
+      this.statusText.style.display = showSave ? 'block' : 'none';
+    }
+    if (this.footerBar) {
+      this.footerBar.style.display = showSave ? 'flex' : 'none';
+    }
 
-    this.rightContent.appendChild(header);
-
-    if (cat.id === 'ai') {
-      this.rightContent.appendChild(this.createAiTestRow());
+    if (cat.id === 'about') {
+      this.rightContent.appendChild(this.createAboutContent());
+      return;
     }
 
     cat.sections.forEach((section) => {
-      const sectionCard = document.createElement('div');
-      applyStyles(sectionCard, {
-        marginBottom: '10px',
-        padding: '10px',
-        background: 'rgba(255,255,255,0.028)',
-        border: `1px solid ${uiTheme.borderMuted}`,
-        borderRadius: '0',
+      if (cat.id === 'ai' && section.id === 'chat' && !this.draftConfig.aiEnabled) {
+        return;
+      }
+
+      const sectionWrap = document.createElement('div');
+      applyStyles(sectionWrap, {
+        marginBottom: '22px',
       });
 
       const sectionHeader = document.createElement('div');
-      sectionHeader.textContent = section.label;
       applyStyles(sectionHeader, {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
         fontSize: '12px',
         fontWeight: '700',
         color: uiTheme.text,
-        marginBottom: '8px',
+        marginBottom: '10px',
       });
-      sectionCard.appendChild(sectionHeader);
+      sectionHeader.append(this.createIcon(SECTION_ICONS[section.id] ?? 'info', 13));
+      const sectionLabel = document.createElement('span');
+      sectionLabel.textContent = section.label;
+      sectionHeader.append(sectionLabel);
+      sectionWrap.appendChild(sectionHeader);
 
       section.fields.forEach((field) => {
         const row = this.createFieldRow(field);
         if (row) {
-          sectionCard.appendChild(row);
+          sectionWrap.appendChild(row);
         }
       });
 
-      this.rightContent!.appendChild(sectionCard);
+      if (cat.id === 'ai' && section.id === 'provider' && this.draftConfig.aiEnabled) {
+        if (this.isAiConfigDirty()) {
+          sectionWrap.appendChild(this.createAiTestRow());
+        }
+        sectionWrap.appendChild(this.createProviderRecommendCard());
+      }
+
+      this.rightContent!.appendChild(sectionWrap);
     });
+
     this.updateAiTestUi();
   }
 
@@ -221,14 +353,15 @@ export class SettingsPanel extends FloatingPanel {
     const container = document.createElement('div');
     applyStyles(container, {
       display: 'grid',
-      gridTemplateColumns: 'minmax(140px, 1fr) auto',
+      gridTemplateColumns: 'minmax(170px, 1fr) minmax(220px, auto)',
       alignItems: 'center',
       gap: '12px',
-      padding: '8px',
-      marginBottom: '8px',
-      background: 'rgba(255,255,255,0.035)',
+      padding: '10px 10px',
+      minHeight: '52px',
+      marginBottom: '10px',
+      background: 'rgba(255,255,255,0.04)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '0',
+      borderRadius: '10px',
     });
 
     const label = document.createElement('div');
@@ -240,22 +373,45 @@ export class SettingsPanel extends FloatingPanel {
     });
 
     const title = document.createElement('span');
-    title.textContent = field.label;
     applyStyles(title, {
       color: uiTheme.text,
       fontSize: '12px',
       fontWeight: '600',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      minHeight: '20px',
     });
+    const iconName = field.type === 'readonly' ? 'info' : FIELD_ICONS[(field as WritableFieldSchema).key] ?? 'info';
+    title.append(this.createIcon(iconName, 13));
 
-    const desc = document.createElement('span');
-    desc.textContent = field.description ?? '';
-    applyStyles(desc, {
-      color: uiTheme.textDim,
-      fontSize: '11px',
-    });
-
+    const titleText = document.createElement('span');
+    titleText.textContent = field.label;
+    title.append(titleText);
     label.appendChild(title);
-    if (field.description) label.appendChild(desc);
+
+    if (field.description) {
+      const desc = document.createElement('span');
+      desc.textContent = field.description;
+      applyStyles(desc, {
+        color: uiTheme.textDim,
+        fontSize: '11px',
+      });
+      label.appendChild(desc);
+    }
+    if (
+      field.type === 'string' &&
+      MESSAGE_TEXT_KEYS.includes(field.key) &&
+      this.draftConfig.aiEnabled
+    ) {
+      const aiHint = document.createElement('span');
+      aiHint.textContent = '消息将优先使用 AI 生成回复';
+      applyStyles(aiHint, {
+        color: uiTheme.textDim,
+        fontSize: '11px',
+      });
+      label.appendChild(aiHint);
+    }
 
     const controlWrap = document.createElement('div');
     applyStyles(controlWrap, {
@@ -264,44 +420,34 @@ export class SettingsPanel extends FloatingPanel {
       gap: '8px',
       justifyContent: 'flex-end',
       minWidth: '0',
+      minHeight: '32px',
     });
 
     if (field.type === 'readonly') {
       const value = document.createElement('span');
-      value.textContent = field.value;
+      value.textContent = this.resolveReadonlyValue(field.value);
       applyStyles(value, {
         color: uiTheme.textMuted,
         fontSize: '12px',
       });
       controlWrap.appendChild(value);
-      container.appendChild(label);
-      container.appendChild(controlWrap);
+      container.append(label, controlWrap);
       return container;
     }
 
     const current = this.getFieldValue(field.key);
 
     if (field.type === 'boolean') {
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.checked = Boolean(current);
-      applyStyles(input, {
-        width: '16px',
-        height: '16px',
-        accentColor: uiTheme.accent,
-        cursor: 'pointer',
+      const toggle = this.createToggle(Boolean(current), (next) => {
+        this.setFieldValue(field, next);
       });
-      input.addEventListener('change', () => {
-        this.setFieldValue(field, input.checked);
-      });
-      controlWrap.appendChild(input);
+      controlWrap.appendChild(toggle);
     } else if (field.type === 'string') {
-      // Special handling for sensitive keys like aiApiKey
       if (field.key === 'aiApiKey') {
         const input = document.createElement('input');
         input.type = 'password';
         input.value = String(current ?? '');
-        input.style.minWidth = '180px';
+        input.style.minWidth = '190px';
         styleTextInput(input);
 
         const showBtn = document.createElement('button');
@@ -326,7 +472,7 @@ export class SettingsPanel extends FloatingPanel {
           try {
             await navigator.clipboard.writeText(input.value);
           } catch {
-            // fallback
+            // noop
           }
         });
 
@@ -334,65 +480,126 @@ export class SettingsPanel extends FloatingPanel {
           this.setFieldValue(field, input.value);
         });
 
-        controlWrap.appendChild(input);
-        controlWrap.appendChild(showBtn);
-        controlWrap.appendChild(copyBtn);
+        controlWrap.append(input, showBtn, copyBtn);
       } else {
         const input = document.createElement('input');
         input.type = 'text';
-        input.value = String(current ?? '');
+        input.value = field.type === 'string' && EMOJI_POOL_KEYS.includes(field.key)
+          ? this.keepEmojiOnly(String(current ?? ''))
+          : String(current ?? '');
         input.style.minWidth = '220px';
         styleTextInput(input);
+        if (EMOJI_POOL_KEYS.includes(field.key)) {
+          input.addEventListener('input', () => {
+            const cleaned = this.keepEmojiOnly(input.value);
+            if (input.value !== cleaned) {
+              input.value = cleaned;
+            }
+          });
+        }
         input.addEventListener('change', () => {
-          this.setFieldValue(field, input.value);
+          const nextValue = EMOJI_POOL_KEYS.includes(field.key)
+            ? this.keepEmojiOnly(input.value)
+            : input.value;
+          if (input.value !== nextValue) {
+            input.value = nextValue;
+          }
+          this.setFieldValue(field, nextValue);
         });
         controlWrap.appendChild(input);
       }
     } else if (field.type === 'number') {
       const slider = document.createElement('input');
       slider.type = 'range';
-      slider.min = String(field.min ?? 0);
-      slider.max = String(field.max ?? 1000);
+      slider.min = String(field.min ?? 10);
+      slider.max = String(field.max ?? 600);
       slider.step = String(field.step ?? 1);
-      const displayValue = this.getNumberDisplayValue(field, Number(current ?? 0));
+      const displayValue = this.getNumberDisplayValue(field, Number(current ?? 10));
       slider.value = String(displayValue);
-      slider.style.width = '160px';
+      slider.style.width = '168px';
       slider.style.accentColor = uiTheme.accent;
 
       const numInput = document.createElement('input');
       numInput.type = 'number';
       numInput.value = String(displayValue);
-      numInput.style.width = '72px';
+      numInput.min = String(field.min ?? 10);
+      numInput.max = String(field.max ?? 600);
+      numInput.style.width = '74px';
       styleTextInput(numInput);
+
       numInput.addEventListener('change', () => {
-        const displayNumber = Number(numInput.value || 0);
+        const displayNumber = Math.min(Math.max(Number(numInput.value || 10), Number(numInput.min)), Number(numInput.max));
         slider.value = String(displayNumber);
+        numInput.value = String(displayNumber);
         this.setFieldValue(field, this.getNumberStoreValue(field, displayNumber));
       });
 
       slider.addEventListener('input', () => {
-        const v = Number(slider.value);
-        numInput.value = String(v);
+        numInput.value = String(Number(slider.value));
       });
       slider.addEventListener('change', () => {
-        const displayNumber = Number(slider.value);
-        this.setFieldValue(field, this.getNumberStoreValue(field, displayNumber));
+        this.setFieldValue(field, this.getNumberStoreValue(field, Number(slider.value)));
       });
 
-      controlWrap.appendChild(slider);
-      controlWrap.appendChild(numInput);
+      controlWrap.append(slider, numInput);
     }
 
-    container.appendChild(label);
-    container.appendChild(controlWrap);
+    container.append(label, controlWrap);
     return container;
+  }
+
+  private createToggle(initial: boolean, onChange: (value: boolean) => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'switch');
+
+    applyStyles(button, {
+      width: '46px',
+      height: '26px',
+      borderRadius: '999px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      background: initial ? 'rgba(130, 167, 255, 0.42)' : 'rgba(255,255,255,0.08)',
+      cursor: 'pointer',
+      padding: '2px',
+      boxSizing: 'border-box',
+      position: 'relative',
+      transition: 'background 120ms ease-out',
+    });
+
+    const knob = document.createElement('span');
+    applyStyles(knob, {
+      width: '20px',
+      height: '20px',
+      borderRadius: '999px',
+      background: '#e8f2ff',
+      display: 'block',
+      transition: 'transform 120ms ease-out',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.28)',
+    });
+    button.appendChild(knob);
+
+    const render = (checked: boolean): void => {
+      button.setAttribute('aria-checked', checked ? 'true' : 'false');
+      button.style.background = checked ? 'rgba(130, 167, 255, 0.42)' : 'rgba(255,255,255,0.08)';
+      knob.style.transform = checked ? 'translateX(20px)' : 'translateX(0)';
+    };
+
+    let checked = initial;
+    render(checked);
+
+    button.addEventListener('click', () => {
+      checked = !checked;
+      render(checked);
+      onChange(checked);
+    });
+
+    return button;
   }
 
   private shouldShowField(field: FieldSchema): boolean {
     if (!('visibleWhen' in field) || !field.visibleWhen) {
       return true;
     }
-
     return this.getFieldValue(field.visibleWhen.key) === field.visibleWhen.equals;
   }
 
@@ -401,7 +608,6 @@ export class SettingsPanel extends FloatingPanel {
       const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
       return this.draftConfig.nonAiReplies[replyKey];
     }
-
     return this.draftConfig[key as keyof IConfig];
   }
 
@@ -409,18 +615,19 @@ export class SettingsPanel extends FloatingPanel {
     const key = field.key;
     if (key.startsWith('nonAiReplies.')) {
       const replyKey = key.replace('nonAiReplies.', '') as keyof IConfig['nonAiReplies'];
-      const nextReplies = {
+      this.draftConfig.nonAiReplies = {
         ...this.draftConfig.nonAiReplies,
         [replyKey]: String(value),
       };
-      this.draftConfig.nonAiReplies = nextReplies;
       this.markDirtyAndRefresh();
       return;
     }
 
     const topLevelKey = key as keyof IConfig;
-    const typedValue = value as IConfig[typeof topLevelKey];
-    (this.draftConfig as unknown as Record<string, unknown>)[topLevelKey as string] = typedValue;
+    if (topLevelKey === 'aiApiUrl' && typeof value === 'string') {
+      value = this.normalizeAiApiUrl(value);
+    }
+    (this.draftConfig as unknown as Record<string, unknown>)[topLevelKey as string] = value;
     this.invalidateAiTestIfNeeded(topLevelKey);
     this.markDirtyAndRefresh();
   }
@@ -429,7 +636,6 @@ export class SettingsPanel extends FloatingPanel {
     if (field.displayUnit === 'seconds') {
       return Math.round(value / 1000);
     }
-
     return value;
   }
 
@@ -437,7 +643,6 @@ export class SettingsPanel extends FloatingPanel {
     if (field.displayUnit === 'seconds') {
       return displayValue * 1000;
     }
-
     return displayValue;
   }
 
@@ -455,7 +660,7 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private syncFooterState(): void {
-    if (!this.statusText || !this.saveButton || !this.cancelButton) {
+    if (!this.statusText || !this.saveButton) {
       return;
     }
 
@@ -463,9 +668,7 @@ export class SettingsPanel extends FloatingPanel {
     this.statusText.textContent = hint;
     this.statusText.style.color = this.isDirty ? uiTheme.warn : uiTheme.textDim;
     this.saveButton.disabled = !this.isDirty;
-    this.cancelButton.disabled = !this.isDirty;
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
-    this.cancelButton.style.opacity = this.isDirty ? '1' : '0.55';
   }
 
   private handleSave(): void {
@@ -477,6 +680,7 @@ export class SettingsPanel extends FloatingPanel {
       this.refreshActiveCategory();
       return;
     }
+
     saveConfigPartial(this.draftConfig);
     this.savedConfig = this.cloneConfig(this.draftConfig);
     this.isDirty = false;
@@ -527,10 +731,10 @@ export class SettingsPanel extends FloatingPanel {
 
     const donateBtn = document.createElement('button');
     donateBtn.type = 'button';
-    donateBtn.textContent = '打赏';
+    donateBtn.textContent = '请我喝杯咖啡';
     styleActionButton(donateBtn, 'accent');
     donateBtn.style.width = '100%';
-    donateBtn.style.height = '30px';
+    donateBtn.style.height = '32px';
     donateBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -542,15 +746,16 @@ export class SettingsPanel extends FloatingPanel {
   private createAiTestRow(): HTMLElement {
     const wrapper = document.createElement('div');
     applyStyles(wrapper, {
-      marginBottom: '10px',
+      marginTop: '8px',
       padding: '10px',
-      background: 'rgba(255,255,255,0.028)',
+      background: 'rgba(255,255,255,0.04)',
       border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '0',
+      borderRadius: '10px',
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: '8px',
+      minHeight: '52px',
     });
 
     const left = document.createElement('div');
@@ -559,16 +764,18 @@ export class SettingsPanel extends FloatingPanel {
       flexDirection: 'column',
       gap: '4px',
     });
+
     const title = document.createElement('span');
     title.textContent = 'AI 连接测试';
     applyStyles(title, { color: uiTheme.text, fontSize: '12px', fontWeight: '600' });
+
     this.aiTestStatus = document.createElement('span');
     applyStyles(this.aiTestStatus, { color: uiTheme.textDim, fontSize: '11px' });
     left.append(title, this.aiTestStatus);
 
     this.aiTestButton = document.createElement('button');
     this.aiTestButton.type = 'button';
-    this.aiTestButton.textContent = '测试';
+    this.aiTestButton.textContent = '测试连接';
     styleActionButton(this.aiTestButton, 'accent');
     this.aiTestButton.addEventListener('click', () => {
       void this.runAiTest();
@@ -602,6 +809,7 @@ export class SettingsPanel extends FloatingPanel {
     if (!this.aiTestStatus || !this.aiTestButton) {
       return;
     }
+
     this.aiTestStatus.textContent = this.aiTestMessage;
     this.aiTestButton.disabled = this.aiTestState === 'testing';
     this.aiTestButton.style.opacity = this.aiTestButton.disabled ? '0.55' : '1';
@@ -657,12 +865,17 @@ export class SettingsPanel extends FloatingPanel {
       return true;
     }
     this.aiTestState = 'failed';
-    this.aiTestMessage = '请先完成 AI 测试并通过后再保存 AI 配置';
+    this.aiTestMessage = '请先完成 AI 连接测试并通过，再保存模型配置';
     this.updateAiTestUi();
+    window.alert('AI 模型配置已修改，请先执行并通过连接测试后再保存。');
     return false;
   }
 
   private getSaveHint(): string {
+    const currentCategory = configSchema[this.activeCategoryIndex];
+    if (currentCategory?.id === 'about') {
+      return '';
+    }
     if (!this.isDirty) {
       return '已保存';
     }
@@ -670,5 +883,137 @@ export class SettingsPanel extends FloatingPanel {
       return 'AI配置已修改，需测试通过后保存';
     }
     return '有未保存修改';
+  }
+
+  private normalizeAiApiUrl(input: string): string {
+    const normalized = input.trim().replace(/\/+$/, '');
+    const idx = normalized.indexOf('/v1');
+    if (idx >= 0) {
+      return normalized.slice(0, idx + 3);
+    }
+    return normalized ? `${normalized}/v1` : '';
+  }
+
+  private keepEmojiOnly(input: string): string {
+    const chars = Array.from(input);
+    const filtered = chars.filter((char) => this.isEmojiChar(char));
+    return filtered.join('');
+  }
+
+  private isEmojiChar(char: string): boolean {
+    if (!char) {
+      return false;
+    }
+    return /\p{Extended_Pictographic}/u.test(char);
+  }
+
+  private createIcon(name: IconName, size = 14): HTMLSpanElement {
+    const icon = document.createElement('span');
+    applyStyles(icon, {
+      width: `${size}px`,
+      height: `${size}px`,
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: uiTheme.accent,
+      flexShrink: '0',
+      opacity: '0.95',
+    });
+    icon.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name]}</svg>`;
+    return icon;
+  }
+
+  private resolveReadonlyValue(value: string): string {
+    if (value === 'config:robotName') {
+      return this.draftConfig.robotName || '-';
+    }
+    if (value === 'config:streamerName') {
+      return this.draftConfig.streamerName || '读取中';
+    }
+    return value;
+  }
+
+  private createProviderRecommendCard(): HTMLElement {
+    const card = document.createElement('div');
+    applyStyles(card, {
+      marginTop: '8px',
+      padding: '10px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '10px',
+      background: 'rgba(255,255,255,0.03)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
+      fontSize: '11px',
+      color: uiTheme.textMuted,
+    });
+
+    const title = document.createElement('div');
+    title.textContent = '推荐厂商';
+    title.style.color = uiTheme.text;
+    title.style.fontWeight = '600';
+
+    const link = document.createElement('a');
+    link.href = 'https://hongmacc.com/signup?ref=HONGMACC-DBCE3530';
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.textContent = 'HONGMACC';
+    link.style.color = uiTheme.info;
+    link.style.textDecoration = 'none';
+    link.style.fontWeight = '600';
+
+    card.append(title, link);
+    return card;
+  }
+
+  private createAboutContent(): HTMLElement {
+    const wrap = document.createElement('div');
+    applyStyles(wrap, {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '16px',
+    });
+
+    const intro = document.createElement('div');
+    applyStyles(intro, {
+      padding: '12px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '10px',
+      background: 'rgba(255,255,255,0.03)',
+    });
+    intro.innerHTML =
+      `<div style="font-weight:600;color:${uiTheme.text};margin-bottom:8px;">介绍</div>` +
+      `<div style="font-size:12px;color:${uiTheme.textMuted};line-height:1.6;">LiveBot 用于抖音直播间事件监听与自动互动回复，覆盖欢迎、点赞、礼物、聊天等能力。<br/>仅用于学习与技术交流，请勿用于商业用途或任何违反平台规则与法律法规的场景。</div>`;
+
+    const plan = document.createElement('div');
+    applyStyles(plan, {
+      padding: '12px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '10px',
+      background: 'rgba(255,255,255,0.03)',
+      fontSize: '12px',
+      color: uiTheme.textMuted,
+      lineHeight: '1.8',
+    });
+    plan.innerHTML =
+      `<div style="font-weight:600;color:${uiTheme.text};margin-bottom:8px;">计划列表</div>` +
+      this.createPlanRow(true, '进场欢迎消息') +
+      this.createPlanRow(true, '点赞感谢消息') +
+      this.createPlanRow(true, '感谢礼物消息') +
+      this.createPlanRow(true, '机器人聊天') +
+      this.createPlanRow(true, 'AI 模型接入') +
+      this.createPlanRow(false, '轮播消息') +
+      this.createPlanRow(false, 'AI 性格统一') +
+      this.createPlanRow(false, '主播信息适配');
+
+    wrap.append(intro, plan);
+    return wrap;
+  }
+
+  private createPlanRow(done: boolean, text: string): string {
+    const icon = done
+      ? `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="display:block"><circle cx="7" cy="7" r="6" fill="rgba(117,221,176,0.2)" stroke="${uiTheme.positive}" stroke-width="1.2"/><path d="M4.2 7.2 6.1 9.1 9.8 5.2" fill="none" stroke="${uiTheme.positive}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      : `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="display:block"><circle cx="7" cy="7" r="6" fill="rgba(130,167,255,0.16)" stroke="${uiTheme.info}" stroke-width="1.2"/><path d="M7 4.2v3.1l2.1 1.2" fill="none" stroke="${uiTheme.info}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0;">${icon}<span>${text}</span></div>`;
   }
 }

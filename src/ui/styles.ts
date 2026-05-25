@@ -1,18 +1,18 @@
 export const uiTheme = {
-  surface: 'rgba(8, 14, 22, 0.58)',
-  surfaceRaised: 'rgba(12, 20, 31, 0.72)',
-  surfaceMuted: 'rgba(17, 30, 45, 0.48)',
-  border: 'rgba(95, 228, 255, 0.45)',
-  borderMuted: 'rgba(110, 196, 220, 0.25)',
-  text: '#dbf8ff',
-  textMuted: '#8ab4c4',
-  textDim: '#6790a0',
-  accent: '#39e3ff',
-  accentSoft: 'rgba(57, 227, 255, 0.18)',
-  positive: '#47f0af',
-  warn: '#ffc35a',
-  danger: '#ff7080',
-  info: '#78d8ff',
+  surface: 'linear-gradient(145deg, rgba(22, 31, 61, 0.7), rgba(10, 16, 34, 0.76))',
+  surfaceRaised: 'linear-gradient(145deg, rgba(25, 35, 66, 0.84), rgba(13, 20, 40, 0.88))',
+  surfaceMuted: 'rgba(26, 38, 68, 0.44)',
+  border: 'rgba(150, 178, 255, 0.52)',
+  borderMuted: 'rgba(124, 148, 206, 0.28)',
+  text: '#e9f0ff',
+  textMuted: '#b7c2dd',
+  textDim: '#7f8fb8',
+  accent: '#82a7ff',
+  accentSoft: 'rgba(130, 167, 255, 0.2)',
+  positive: '#32d57f',
+  warn: '#ffd24f',
+  danger: '#ff5e5e',
+  info: '#3ea7ff',
 };
 
 export function applyStyles<T extends HTMLElement>(element: T, styles: Record<string, string>): T {
@@ -22,26 +22,32 @@ export function applyStyles<T extends HTMLElement>(element: T, styles: Record<st
 
 export function styleActionButton(button: HTMLButtonElement, variant: 'default' | 'accent' = 'default'): void {
   applyStyles(button, {
-    height: '26px',
-    padding: '0 10px',
+    height: '30px',
+    padding: '0 12px',
     border: variant === 'accent' ? `1px solid ${uiTheme.border}` : `1px solid ${uiTheme.borderMuted}`,
-    borderRadius: '0',
-    background: variant === 'accent' ? uiTheme.accentSoft : 'rgba(77, 170, 197, 0.09)',
-    color: variant === 'accent' ? uiTheme.text : uiTheme.textMuted,
+    borderRadius: '10px',
+    background: variant === 'accent'
+      ? 'linear-gradient(145deg, rgba(130,167,255,0.28), rgba(78,115,211,0.16))'
+      : 'rgba(255,255,255,0.04)',
+    color: uiTheme.text,
     cursor: 'pointer',
-    fontSize: '11px',
-    lineHeight: '24px',
+    fontSize: '12px',
+    lineHeight: '28px',
     boxSizing: 'border-box',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
   });
 }
 
 export function styleTextInput(input: HTMLInputElement): void {
   applyStyles(input, {
-    height: '28px',
-    padding: '0 9px',
+    height: '32px',
+    padding: '0 10px',
     border: `1px solid ${uiTheme.borderMuted}`,
-    borderRadius: '0',
-    background: 'rgba(5, 18, 28, 0.65)',
+    borderRadius: '10px',
+    background: 'rgba(12, 19, 38, 0.72)',
     color: uiTheme.text,
     outline: 'none',
     fontSize: '12px',
@@ -51,11 +57,11 @@ export function styleTextInput(input: HTMLInputElement): void {
 
 export function styleSelect(select: HTMLSelectElement): void {
   applyStyles(select, {
-    height: '28px',
-    padding: '0 8px',
+    height: '32px',
+    padding: '0 10px',
     border: `1px solid ${uiTheme.borderMuted}`,
-    borderRadius: '0',
-    background: 'rgba(5, 18, 28, 0.75)',
+    borderRadius: '10px',
+    background: 'rgba(12, 19, 38, 0.78)',
     color: uiTheme.text,
     outline: 'none',
     fontSize: '12px',

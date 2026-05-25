@@ -3,6 +3,7 @@ import { SettingsPanel } from './settings-panel';
 import { MinimizedButtonManager } from './minimized-button-manager';
 import type { FloatingPanel } from './floating-panel';
 import { LogLevel } from '../shared/log-types';
+import { loadConfig, subscribeConfig } from '../config/store';
 
 export class UIManager {
     private readonly buttonManager = new MinimizedButtonManager();
@@ -15,6 +16,14 @@ export class UIManager {
         this.logPanel = new LogPanel(this);
         this.settingsPanel = new SettingsPanel(this.logPanel, this);
         this.panels = [this.logPanel, this.settingsPanel];
+        subscribeConfig((cfg) => {
+            if (!cfg.enabled) {
+                this.settingsPanel.minimize();
+                this.logPanel.hideAll();
+            } else {
+                this.logPanel.showByState();
+            }
+        });
     }
 
     public install(): void {
@@ -50,6 +59,14 @@ export class UIManager {
 
     private initialize(): void {
         this.panels.forEach((panel) => panel.mount());
+        this.logPanel.minimize();
+        this.settingsPanel.minimize();
+        const cfg = loadConfig();
+        if (!cfg.enabled) {
+            this.logPanel.hideAll();
+        } else {
+            this.logPanel.showByState();
+        }
     }
 }
 

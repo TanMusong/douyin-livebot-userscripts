@@ -9,6 +9,7 @@ export interface PanelUiState {
 export interface MinimizedButtonUiState {
   side: 'left' | 'right';
   top: number;
+  topRatio?: number;
 }
 
 export interface UiState {
@@ -100,8 +101,8 @@ export function getMinimizedButtonUiState(panelId: string): MinimizedButtonUiSta
 }
 
 export function normalizePanelUiState<T extends PanelUiState>(input: T): T {
-  const safeWidth = clamp(input.width, 260, Math.max(260, window.innerWidth - 6));
-  const safeHeight = clamp(input.height, 160, Math.max(160, window.innerHeight - 6));
+  const safeWidth = clamp(input.width, 800, Math.max(800, window.innerWidth - 6));
+  const safeHeight = clamp(input.height, 500, Math.max(500, window.innerHeight - 6));
   const safeLeft = clamp(input.left, 6, Math.max(6, window.innerWidth - safeWidth - 6));
   const safeTop = clamp(input.top, 6, Math.max(6, window.innerHeight - safeHeight - 6));
 
@@ -115,9 +116,14 @@ export function normalizePanelUiState<T extends PanelUiState>(input: T): T {
 }
 
 export function normalizeMinimizedButtonUiState(input: MinimizedButtonUiState): MinimizedButtonUiState {
-  const safeTop = clamp(input.top, 6, Math.max(6, window.innerHeight - 28 - 6));
+  const maxTop = Math.max(6, window.innerHeight - 28 - 6);
+  const ratioTop = typeof input.topRatio === 'number'
+    ? clamp(Math.round(input.topRatio * maxTop), 6, maxTop)
+    : input.top;
+  const safeTop = clamp(ratioTop, 6, maxTop);
   return {
     side: input.side,
     top: safeTop,
+    topRatio: safeTop / maxTop,
   };
 }

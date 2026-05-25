@@ -1,6 +1,7 @@
 export interface IConfig {
 	enabled: boolean;
 	robotName: string;
+	streamerName: string;
 	aiEnabled: boolean;
 	aiModel: string;
 	aiApiUrl: string;
@@ -12,10 +13,13 @@ export interface IConfig {
 	highLevelUserWelcomeMessageCooldown: number;
 	thankLikeMessage: boolean;
 	thankLikeMessageCooldown: number;
+	likeEmojiPool: string;
 	mentionReply: boolean;
-	aiChat: boolean;
 	thankGiftMessage: boolean;
 	thankGiftMessageCooldown: number;
+	welcomeEmojiPool: string;
+	highLevelWelcomeEmojiPool: string;
+	giftEmojiPool: string;
 }
 
 export interface NonAiReplyConfig {
@@ -24,11 +28,6 @@ export interface NonAiReplyConfig {
 	like: string;
 	gift: string;
 	mention: string;
-}
-
-export interface IStreamerInfo {
-	name: string;
-	type: string;
 }
 
 export interface AIChatPreset {

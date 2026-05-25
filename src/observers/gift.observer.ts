@@ -45,13 +45,19 @@ export class GiftObserver extends BaseObserver {
         if (!event) {
           continue;
         }
-        const robotName = loadConfig().robotName;
+        const cfg = loadConfig();
+        const robotName = cfg.robotName;
         if (event.username === robotName) {
           continue;
         }
-        log.info(Module.GIFT, `捕获到礼物通知, 用户: ${event.username}, 礼物: ${event.gift}, 数量: ${event.count}`);
+        const normalizedEvent =
+          cfg.streamerName && event.gift === cfg.streamerName
+            ? { ...event, gift: '礼物', count: 1 }
+            : event;
 
-        const giftKey = `${event.username}-${event.gift}-${event.count}`
+        log.info(Module.GIFT, `捕获到礼物通知, 用户: ${normalizedEvent.username}, 礼物: ${normalizedEvent.gift}, 数量: ${normalizedEvent.count}`);
+
+        const giftKey = `${normalizedEvent.username}-${normalizedEvent.gift}-${normalizedEvent.count}`
 
         if (giftKey === this.lastGiftKey) {
           continue;
@@ -59,7 +65,7 @@ export class GiftObserver extends BaseObserver {
 
         this.lastGiftKey = giftKey
 
-        callback(event)
+        callback(normalizedEvent)
       }
     })
 

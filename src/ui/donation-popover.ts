@@ -1,4 +1,4 @@
-import { applyStyles, styleActionButton, uiTheme } from './styles';
+import { applyStyles, uiTheme } from './styles';
 
 interface DonationPopoverState {
   overlay: HTMLDivElement;
@@ -24,76 +24,100 @@ export class DonationPopover {
     const card = document.createElement('div');
     applyStyles(card, {
       position: 'fixed',
-      width: '268px',
-      background: 'rgba(8, 14, 22, 0.9)',
+      width: '300px',
+      background: 'linear-gradient(155deg, rgba(22, 31, 61, 0.9), rgba(10, 16, 34, 0.94))',
       border: `1px solid ${uiTheme.border}`,
-      boxShadow: '0 24px 52px rgba(0,0,0,0.45), 0 0 0 1px rgba(57,227,255,0.22) inset',
-      padding: '10px',
+      borderRadius: '16px',
+      boxShadow: '0 24px 52px rgba(0,0,0,0.45), 0 0 0 1px rgba(130,167,255,0.22) inset',
+      padding: '14px',
       display: 'flex',
       flexDirection: 'column',
-      gap: '8px',
+      gap: '12px',
       overflow: 'hidden',
       backdropFilter: 'blur(12px)',
+      animation: 'livebotDonateCardIn 260ms ease-out',
+      transformOrigin: 'top center',
     });
 
     const rect = anchor.getBoundingClientRect();
-    card.style.left = `${Math.max(8, rect.left)}px`;
-    card.style.top = `${Math.max(8, rect.top - 294)}px`;
+    const viewportPadding = 10;
+    const left = Math.min(
+      Math.max(viewportPadding, rect.left),
+      Math.max(viewportPadding, window.innerWidth - 300 - viewportPadding),
+    );
+    const top = rect.top - 360 < viewportPadding
+      ? Math.min(window.innerHeight - 360 - viewportPadding, rect.bottom + 8)
+      : rect.top - 360;
+    card.style.left = `${left}px`;
+    card.style.top = `${Math.max(viewportPadding, top)}px`;
 
     const title = document.createElement('div');
-    title.textContent = '感谢投喂';
+    title.textContent = '微信赞赏';
     applyStyles(title, {
       color: uiTheme.text,
-      fontSize: '12px',
+      fontSize: '13px',
       fontWeight: '700',
-      letterSpacing: '0.4px',
-    });
-
-    const box = document.createElement('div');
-    box.textContent = '礼物盒';
-    applyStyles(box, {
-      height: '34px',
-      border: `1px solid ${uiTheme.borderMuted}`,
-      background: 'linear-gradient(180deg, rgba(57,227,255,0.22), rgba(57,227,255,0.06))',
-      color: uiTheme.text,
-      fontSize: '11px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      transformOrigin: 'center bottom',
-      animation: 'livebotGiftBoxOpen 420ms ease-out',
-    });
-
-    const qrRow = document.createElement('div');
-    applyStyles(qrRow, {
-      display: 'grid',
-      gridTemplateColumns: '1fr 1fr',
-      gap: '8px',
-    });
-
-    qrRow.append(this.createFakeQr('微信赞赏'), this.createFakeQr('支付宝赞赏'));
-
-    const hint = document.createElement('div');
-    hint.textContent = '点击任意位置关闭';
-    applyStyles(hint, {
-      color: uiTheme.textDim,
-      fontSize: '10px',
+      letterSpacing: '0.3px',
       textAlign: 'center',
     });
 
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.textContent = '关闭';
-    styleActionButton(closeBtn, 'accent');
-    closeBtn.style.alignSelf = 'center';
-    closeBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      this.close();
+    const preview = document.createElement('div');
+    applyStyles(preview, {
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '14px',
+      background: 'linear-gradient(180deg, rgba(13,20,40,0.82), rgba(9,14,30,0.84))',
+      padding: '12px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px',
+      alignItems: 'center',
     });
 
-    this.appendParticles(card);
-    card.append(title, box, qrRow, hint, closeBtn);
+    const qrFake = document.createElement('div');
+    applyStyles(qrFake, {
+      width: '178px',
+      height: '178px',
+      borderRadius: '10px',
+      background:
+        'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(232,242,255,0.95))',
+      border: `1px solid rgba(130,167,255,0.36)`,
+      boxShadow: 'inset 0 0 0 1px rgba(130,167,255,0.2)',
+      display: 'grid',
+      placeItems: 'center',
+    });
+
+    const qrPattern = document.createElement('div');
+    applyStyles(qrPattern, {
+      width: '148px',
+      height: '148px',
+      background:
+        'repeating-linear-gradient(45deg, rgba(20,36,68,0.92) 0 6px, rgba(233,240,255,0.92) 6px 12px)',
+      borderRadius: '6px',
+      position: 'relative',
+      overflow: 'hidden',
+    });
+
+    const qrLabel = document.createElement('div');
+    qrLabel.textContent = '微信示意码';
+    applyStyles(qrLabel, {
+      position: 'absolute',
+      left: '50%',
+      top: '50%',
+      transform: 'translate(-50%, -50%)',
+      color: '#1c2e56',
+      fontSize: '12px',
+      fontWeight: '700',
+      background: 'rgba(255,255,255,0.72)',
+      borderRadius: '999px',
+      padding: '2px 8px',
+    });
+    qrPattern.appendChild(qrLabel);
+    qrFake.appendChild(qrPattern);
+
+    preview.append(qrFake);
+
+    this.ensureAnimationStyles();
+    card.append(title, preview);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
 
@@ -129,78 +153,18 @@ export class DonationPopover {
     this.state = null;
   }
 
-  private createFakeQr(label: string): HTMLElement {
-    const wrap = document.createElement('div');
-    applyStyles(wrap, {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '6px',
-      alignItems: 'center',
-      border: `1px solid ${uiTheme.borderMuted}`,
-      padding: '6px',
-      background: 'rgba(5, 18, 28, 0.6)',
-    });
-
-    const qr = document.createElement('div');
-    qr.textContent = '假二维码';
-    applyStyles(qr, {
-      width: '92px',
-      height: '92px',
-      background:
-        'repeating-linear-gradient(45deg, rgba(57,227,255,0.75) 0 6px, rgba(8,14,22,0.8) 6px 12px)',
-      color: '#03202a',
-      fontSize: '11px',
-      fontWeight: '700',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      textShadow: '0 1px 0 rgba(255,255,255,0.3)',
-    });
-
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    applyStyles(caption, {
-      color: uiTheme.textMuted,
-      fontSize: '10px',
-    });
-
-    wrap.append(qr, caption);
-    return wrap;
-  }
-
-  private appendParticles(host: HTMLElement): void {
+  private ensureAnimationStyles(): void {
     const styleId = 'livebot-donation-popover-style';
     if (!document.getElementById(styleId)) {
       const style = document.createElement('style');
       style.id = styleId;
       style.textContent = `
-@keyframes livebotGiftBoxOpen {
-  0% { transform: scaleY(0.2) translateY(8px); opacity: 0.2; }
-  70% { transform: scaleY(1.06) translateY(-2px); opacity: 1; }
-  100% { transform: scaleY(1) translateY(0); opacity: 1; }
-}
-@keyframes livebotFloatParticle {
-  0% { transform: translateY(0) scale(0.6); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translateY(-58px) scale(1.15); opacity: 0; }
+@keyframes livebotDonateCardIn {
+  0% { transform: translateY(10px) scale(0.96); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
       `;
       document.head.appendChild(style);
-    }
-
-    for (let i = 0; i < 8; i += 1) {
-      const particle = document.createElement('span');
-      particle.textContent = i % 2 === 0 ? '❤' : '✦';
-      applyStyles(particle, {
-        position: 'absolute',
-        left: `${14 + i * 28}px`,
-        top: '66px',
-        color: i % 2 === 0 ? '#ff8eb8' : '#8cf1ff',
-        fontSize: i % 2 === 0 ? '14px' : '12px',
-        pointerEvents: 'none',
-        animation: `livebotFloatParticle ${600 + i * 80}ms ease-out forwards`,
-      });
-      host.appendChild(particle);
     }
   }
 }

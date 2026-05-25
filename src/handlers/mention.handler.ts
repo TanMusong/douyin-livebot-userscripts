@@ -2,7 +2,6 @@ import { buildAtPrompt } from '../ai/prompt-builder';
 import { loadConfig } from '../config/store';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
-import { ReplyService } from '../services/reply.service';
 import { Module } from '../shared/modules';
 import type { BotMentionEvent } from '../types/chat';
 import { log } from '../utils/logger';
@@ -11,7 +10,6 @@ export class MentionHandler {
 	public constructor(
 		private readonly aiService: AIService,
 		private readonly chatService: ChatService,
-		private readonly replyService: ReplyService,
 	) { }
 
 	public async handle(event: BotMentionEvent): Promise<void> {
@@ -19,8 +17,7 @@ export class MentionHandler {
 		if (!cfg.mentionReply) {
 			return;
 		}
-		if (!cfg.aiChat) {
-			await this.chatService.send(this.replyService.buildMention(event.username, cfg), Module.CHAT);
+		if (!cfg.aiEnabled) {
 			return;
 		}
 

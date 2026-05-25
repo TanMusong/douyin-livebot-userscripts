@@ -1,10 +1,11 @@
-import type { IConfig, IStreamerInfo } from './types';
+import type { IConfig } from './types';
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
 
 export const config: IConfig = {
 	enabled: false,
 	robotName: env.VITE_LIVEBOT_ROBOT_NAME ?? 'LiveBot',
+	streamerName: env.VITE_LIVEBOT_STREAMER_NAME ?? '',
 	aiEnabled: false,
 	aiModel: env.VITE_LIVEBOT_AI_MODEL ?? '',
 	aiApiUrl: env.VITE_LIVEBOT_AI_API_URL ?? '',
@@ -19,16 +20,14 @@ export const config: IConfig = {
 	welcomeMessage: false,
 	highLevelUserWelcomeMessage: false,
 	thankLikeMessage: false,
+	likeEmojiPool: '❤️💕😍🥰💖🌸💐🎁',
 	mentionReply: false,
-	aiChat: false,
 	thankGiftMessage: false,
+	welcomeEmojiPool: '👋😊🙂🌟✨💫🎉🎊',
+	highLevelWelcomeEmojiPool: '🌟✨💫⭐👑💎',
+	giftEmojiPool: '🎁🎉💖✨🌟💐',
 	welcomeMessageCooldown: 60000,
 	highLevelUserWelcomeMessageCooldown: 60000,
 	thankLikeMessageCooldown: 60000,
 	thankGiftMessageCooldown: 60000,
-};
-
-export const StreamerInfo: IStreamerInfo = {
-	name: env.VITE_LIVEBOT_STREAMER_NAME ?? '主播',
-	type: env.VITE_LIVEBOT_STREAMER_TYPE ?? '直播',
 };

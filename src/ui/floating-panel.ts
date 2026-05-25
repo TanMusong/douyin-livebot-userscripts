@@ -135,8 +135,8 @@ export abstract class FloatingPanel {
       position: 'fixed',
       display: 'flex',
       flexDirection: 'column',
-      minWidth: '260px',
-      minHeight: '160px',
+      minWidth: '800px',
+      minHeight: '500px',
       width: `${this.state.width}px`,
       height: `${this.state.height}px`,
       left: `${this.state.left}px`,
@@ -144,7 +144,7 @@ export abstract class FloatingPanel {
       background: uiTheme.surface,
       color: uiTheme.text,
       border: `1px solid ${uiTheme.border}`,
-      boxShadow: '0 24px 52px rgba(0,0,0,0.46), 0 0 0 1px rgba(95,228,255,0.2) inset',
+      boxShadow: '0 24px 56px rgba(2, 6, 20, 0.56), 0 0 0 1px rgba(164, 186, 255, 0.18) inset',
       fontSize: '12px',
       letterSpacing: '0',
       userSelect: 'none',
@@ -153,9 +153,9 @@ export abstract class FloatingPanel {
       rowGap: '0',
       outline: 'none',
       zIndex: `${this.state.zIndex}`,
-      borderRadius: '0',
+      borderRadius: '14px',
       overflow: 'hidden',
-      backdropFilter: 'blur(12px) saturate(130%)',
+      backdropFilter: 'blur(14px) saturate(125%)',
     });
 
     this.header.className = 'livebot-panel-header';
@@ -168,7 +168,7 @@ export abstract class FloatingPanel {
       background: uiTheme.surfaceRaised,
       cursor: 'grab',
       borderBottom: `1px solid ${uiTheme.border}`,
-      boxShadow: 'inset 0 -1px 0 rgba(57,227,255,0.18)',
+      boxShadow: 'inset 0 -1px 0 rgba(164,186,255,0.2)',
       flexShrink: '0',
       boxSizing: 'border-box',
     });
@@ -178,7 +178,7 @@ export abstract class FloatingPanel {
       fontSize: '12px',
       fontWeight: '700',
       color: uiTheme.text,
-      letterSpacing: '0',
+      letterSpacing: '0.2px',
     });
 
     applyStyles(this.buttonGroup, {
@@ -189,12 +189,13 @@ export abstract class FloatingPanel {
 
     const minimizeControl = document.createElement('button');
     minimizeControl.type = 'button';
-    minimizeControl.textContent = '–';
-    minimizeControl.title = '最小化';
+    minimizeControl.textContent = '×';
+    minimizeControl.title = '关闭';
     styleActionButton(minimizeControl);
-    minimizeControl.style.width = '28px';
+    minimizeControl.style.width = '30px';
     minimizeControl.style.padding = '0';
-    minimizeControl.style.fontSize = '14px';
+    minimizeControl.style.fontSize = '18px';
+    minimizeControl.style.lineHeight = '28px';
     minimizeControl.addEventListener('click', (event) => {
       event.stopPropagation();
       this.minimize();
@@ -211,7 +212,7 @@ export abstract class FloatingPanel {
       flexDirection: 'column',
       padding: '12px',
       boxSizing: 'border-box',
-      background: 'rgba(255,255,255,0.018)',
+      background: 'rgba(255,255,255,0.015)',
     });
 
     this.resizer.className = 'livebot-panel-resizer';
@@ -223,7 +224,7 @@ export abstract class FloatingPanel {
       bottom: '0',
       cursor: 'se-resize',
       background: `linear-gradient(135deg, transparent 50%, ${uiTheme.border} 50%)`,
-      opacity: '0.78',
+      opacity: '0.65',
     });
 
     const body = this.renderBody();
@@ -319,8 +320,8 @@ export abstract class FloatingPanel {
 
     const nextWidth = this.resizeState.startWidth + event.clientX - this.resizeState.startX;
     const nextHeight = this.resizeState.startHeight + event.clientY - this.resizeState.startY;
-    this.state.width = Math.max(260, Math.min(nextWidth, window.innerWidth - this.state.left - 6));
-    this.state.height = Math.max(160, Math.min(nextHeight, window.innerHeight - this.state.top - 6));
+    this.state.width = Math.max(800, Math.min(nextWidth, window.innerWidth - this.state.left - 6));
+    this.state.height = Math.max(500, Math.min(nextHeight, window.innerHeight - this.state.top - 6));
     this.updateLayout();
   };
 

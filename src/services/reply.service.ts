@@ -1,5 +1,5 @@
 import type { IConfig } from '../config/types';
-import { getRandomEmoji, highLevelWelcomeEmojis, likeEmojis, welcomeEmojis } from '../utils/emoji';
+import { getRandomEmoji, giftEmojis, highLevelWelcomeEmojis, likeEmojis, welcomeEmojis } from '../utils/emoji';
 
 interface TemplateContext {
 	username: string;
@@ -12,21 +12,21 @@ export class ReplyService {
 	public buildWelcome(username: string, cfg: IConfig): string {
 		return this.render(cfg.nonAiReplies.welcome, {
 			username,
-			emoji: getRandomEmoji(welcomeEmojis),
+			emoji: this.pickEmojiFromPool(cfg.welcomeEmojiPool, welcomeEmojis),
 		});
 	}
 
 	public buildHighLevelWelcome(username: string, cfg: IConfig): string {
 		return this.render(cfg.nonAiReplies.highLevelWelcome, {
 			username,
-			emoji: getRandomEmoji(highLevelWelcomeEmojis),
+			emoji: this.pickEmojiFromPool(cfg.highLevelWelcomeEmojiPool, highLevelWelcomeEmojis),
 		});
 	}
 
 	public buildLike(username: string, cfg: IConfig): string {
 		return this.render(cfg.nonAiReplies.like, {
 			username,
-			emoji: getRandomEmoji(likeEmojis),
+			emoji: this.pickEmojiFromPool(cfg.likeEmojiPool, likeEmojis),
 		});
 	}
 
@@ -35,7 +35,7 @@ export class ReplyService {
 			username,
 			gift,
 			count,
-			emoji: getRandomEmoji(likeEmojis),
+			emoji: this.pickEmojiFromPool(cfg.giftEmojiPool, giftEmojis),
 		});
 	}
 
@@ -52,5 +52,11 @@ export class ReplyService {
 		};
 
 		return template.replace(/\{(username|gift|count|emoji)\}/g, (_, key: string) => values[key] ?? '').trim();
+	}
+
+	private pickEmojiFromPool(poolText: string | undefined, fallback: string[]): string {
+		const pool = Array.from(poolText ?? '').filter((token) => /\p{Extended_Pictographic}/u.test(token));
+		const source = pool.length ? pool : fallback;
+		return getRandomEmoji(source);
 	}
 }

@@ -12,6 +12,7 @@ interface MinimizedButtonState {
   readonly element: HTMLButtonElement;
   side: EdgeSide;
   top: number;
+  topRatio: number;
   readonly restore: () => void;
   clickSuppressed: boolean;
 }
@@ -26,8 +27,8 @@ interface DragState {
   moved: boolean;
 }
 
-const BUTTON_WIDTH = 32;
-const BUTTON_HEIGHT = 28;
+const BUTTON_WIDTH = 46;
+const BUTTON_HEIGHT = 46;
 const EDGE_GAP = 6;
 
 export class MinimizedButtonManager {
@@ -45,44 +46,52 @@ export class MinimizedButtonManager {
     initialTop: number,
     initialLeft: number,
   ): HTMLButtonElement {
+    const existing = this.buttons.get(panelId);
+    if (existing) {
+      existing.element.remove();
+      this.buttons.delete(panelId);
+    }
+    void initialTop;
+    void initialLeft;
     const restored = getMinimizedButtonUiState(panelId);
-    const fallbackSide: EdgeSide = initialLeft < window.innerWidth / 2 ? 'left' : 'right';
-    const fallbackTop = this.clampTop(initialTop);
+    const fallbackSide: EdgeSide = 'left';
+    const fallbackTop = this.clampTop((window.innerHeight - BUTTON_HEIGHT) / 2);
     const safeState = restored
       ? normalizeMinimizedButtonUiState(restored)
-      : { side: fallbackSide, top: fallbackTop };
+      : { side: fallbackSide, top: fallbackTop, topRatio: this.toTopRatio(fallbackTop) };
     const side = safeState.side;
     const top = safeState.top;
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = label;
+    button.textContent = label === '日志' ? '📜' : '⚙';
     applyStyles(button, {
       position: 'fixed',
-      minWidth: `${BUTTON_WIDTH}px`,
+      width: `${BUTTON_WIDTH}px`,
       height: `${BUTTON_HEIGHT}px`,
-      padding: '0 8px',
+      padding: '0',
       background: uiTheme.surfaceRaised,
       color: uiTheme.text,
       border: `1px solid ${uiTheme.border}`,
       boxShadow: '0 12px 30px rgba(0,0,0,0.28)',
       cursor: 'grab',
-      fontSize: '11px',
+      fontSize: '20px',
       letterSpacing: '0',
       textAlign: 'center',
       zIndex: '1000',
       userSelect: 'none',
       outline: 'none',
       boxSizing: 'border-box',
-      borderRadius: '0',
+      borderRadius: '999px',
       top: `${top}px`,
     });
-    button.style[side] = `${EDGE_GAP}px`;
+    button.style[side] = `${this.getHiddenOffset()}px`;
 
     const state: MinimizedButtonState = {
       panelId,
       element: button,
       side,
       top,
+      topRatio: safeState.topRatio ?? this.toTopRatio(top),
       restore,
       clickSuppressed: false,
     };
@@ -153,6 +162,7 @@ export class MinimizedButtonManager {
     const left = this.clampLeft(this.dragState.startLeft + deltaX);
     const top = this.clampTop(this.dragState.startTop + deltaY);
     state.top = top;
+    state.topRatio = this.toTopRatio(top);
     state.element.style.left = `${left}px`;
     state.element.style.top = `${top}px`;
     state.element.style.right = '';
@@ -174,11 +184,11 @@ export class MinimizedButtonManager {
     state.side = finalLeft + BUTTON_WIDTH / 2 < window.innerWidth / 2 ? 'left' : 'right';
     state.element.style.left = '';
     state.element.style.right = '';
-    state.element.style[state.side] = `${EDGE_GAP}px`;
+    state.element.style[state.side] = `${this.getHiddenOffset()}px`;
     state.element.style.top = `${state.top}px`;
+    state.topRatio = this.toTopRatio(state.top);
     state.element.style.cursor = 'grab';
     this.persistButtonState(state);
-    this.layout();
     this.cleanDrag();
   };
 
@@ -193,22 +203,18 @@ export class MinimizedButtonManager {
   }
 
   private layout(): void {
-    const leftButtons = Array.from(this.buttons.values()).filter((item) => item.side === 'left');
-    const rightButtons = Array.from(this.buttons.values()).filter((item) => item.side === 'right');
-    this.stackEdge(leftButtons);
-    this.stackEdge(rightButtons);
-  }
-
-  private stackEdge(buttons: MinimizedButtonState[]): void {
-    buttons.sort((a, b) => a.top - b.top);
-    let currentTop = EDGE_GAP;
-
-    for (const state of buttons) {
-      const maxTop = window.innerHeight - BUTTON_HEIGHT - EDGE_GAP;
-      const assignedTop = Math.min(Math.max(currentTop, EDGE_GAP), maxTop);
-      state.top = assignedTop;
-      state.element.style.top = `${assignedTop}px`;
-      currentTop = assignedTop + BUTTON_HEIGHT + EDGE_GAP;
+    for (const state of this.buttons.values()) {
+      const top = this.clampTop(
+        typeof state.topRatio === 'number'
+          ? state.topRatio * (window.innerHeight - BUTTON_HEIGHT - EDGE_GAP)
+          : state.top,
+      );
+      state.top = top;
+      state.topRatio = this.toTopRatio(top);
+      state.element.style.top = `${top}px`;
+      state.element.style.left = '';
+      state.element.style.right = '';
+      state.element.style[state.side] = `${this.getHiddenOffset()}px`;
       this.persistButtonState(state);
     }
   }
@@ -219,6 +225,15 @@ export class MinimizedButtonManager {
 
   private clampLeft(value: number): number {
     return Math.min(Math.max(value, EDGE_GAP), window.innerWidth - BUTTON_WIDTH - EDGE_GAP);
+  }
+
+  private getHiddenOffset(): number {
+    return Math.round(-(BUTTON_WIDTH * 0.4));
+  }
+
+  private toTopRatio(top: number): number {
+    const maxTop = Math.max(1, window.innerHeight - BUTTON_HEIGHT - EDGE_GAP);
+    return this.clampTop(top) / maxTop;
   }
 
   private cleanDrag(): void {
@@ -234,6 +249,7 @@ export class MinimizedButtonManager {
     saveMinimizedButtonUiState(state.panelId, {
       side: state.side,
       top: state.top,
+      topRatio: state.topRatio,
     });
   }
 }

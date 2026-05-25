@@ -54,10 +54,11 @@ export class AIService {
 
 	private sendChatRequest(
 		requestBody: OpenAIChatRequest,
-		url: string,
+		baseUrl: string,
 		apiKey: string,
 		module: Module,
 	): Promise<string> {
+		const url = this.buildChatUrl(baseUrl);
 		return new Promise<string>((resolve, reject) => {
 			GM_xmlhttpRequest({
 				method: 'POST',
@@ -88,5 +89,16 @@ export class AIService {
 				},
 			});
 		});
+	}
+
+	private buildChatUrl(baseUrl: string): string {
+		const normalized = baseUrl.trim().replace(/\/+$/, '');
+		if (normalized.endsWith('/chat/completions')) {
+			return normalized;
+		}
+		if (normalized.endsWith('/v1')) {
+			return `${normalized}/chat/completions`;
+		}
+		return `${normalized}/v1/chat/completions`;
 	}
 }

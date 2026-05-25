@@ -56,7 +56,8 @@ export const configSchema: CategorySchema[] = [
         label: '运行',
         fields: [
           { key: 'enabled', type: 'boolean', label: '总开关', description: '关闭后不监听直播间事件' },
-          { key: 'robotName', type: 'string', label: '机器人名称' },
+          { type: 'readonly', label: '机器人名称', value: 'config:robotName' },
+          { type: 'readonly', label: '主播名称', value: 'config:streamerName' },
         ],
       },
     ],
@@ -69,12 +70,12 @@ export const configSchema: CategorySchema[] = [
         id: 'welcome',
         label: '欢迎',
         fields: [
-          { key: 'welcomeMessage', type: 'boolean', label: '启用欢迎' },
+          { key: 'welcomeMessage', type: 'boolean', label: '启用欢迎', description: '该功能可能造成消息频繁发送' },
           {
             key: 'welcomeMessageCooldown',
             type: 'number',
-            label: '冷却时间',
-            min: 0,
+            label: '冷却时间(秒)',
+            min: 10,
             max: 600,
             step: 1,
             displayUnit: 'seconds',
@@ -83,7 +84,13 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'nonAiReplies.welcome',
             type: 'string',
-            label: 'AI关闭时回复',
+            label: '消息文本',
+            visibleWhen: { key: 'welcomeMessage', equals: true },
+          },
+          {
+            key: 'welcomeEmojiPool',
+            type: 'string',
+            label: 'Emoji池',
             visibleWhen: { key: 'welcomeMessage', equals: true },
           },
         ],
@@ -96,8 +103,8 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'highLevelUserWelcomeMessageCooldown',
             type: 'number',
-            label: '冷却时间',
-            min: 0,
+            label: '冷却时间(秒)',
+            min: 10,
             max: 600,
             step: 1,
             displayUnit: 'seconds',
@@ -106,7 +113,13 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'nonAiReplies.highLevelWelcome',
             type: 'string',
-            label: 'AI关闭时回复',
+            label: '消息文本',
+            visibleWhen: { key: 'highLevelUserWelcomeMessage', equals: true },
+          },
+          {
+            key: 'highLevelWelcomeEmojiPool',
+            type: 'string',
+            label: 'Emoji池',
             visibleWhen: { key: 'highLevelUserWelcomeMessage', equals: true },
           },
         ],
@@ -119,8 +132,8 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'thankLikeMessageCooldown',
             type: 'number',
-            label: '冷却时间',
-            min: 0,
+            label: '冷却时间(秒)',
+            min: 10,
             max: 600,
             step: 1,
             displayUnit: 'seconds',
@@ -129,7 +142,13 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'nonAiReplies.like',
             type: 'string',
-            label: 'AI关闭时回复',
+            label: '消息文本',
+            visibleWhen: { key: 'thankLikeMessage', equals: true },
+          },
+          {
+            key: 'likeEmojiPool',
+            type: 'string',
+            label: 'Emoji池',
             visibleWhen: { key: 'thankLikeMessage', equals: true },
           },
         ],
@@ -142,8 +161,8 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'thankGiftMessageCooldown',
             type: 'number',
-            label: '冷却时间',
-            min: 0,
+            label: '冷却时间(秒)',
+            min: 10,
             max: 600,
             step: 1,
             displayUnit: 'seconds',
@@ -152,27 +171,14 @@ export const configSchema: CategorySchema[] = [
           {
             key: 'nonAiReplies.gift',
             type: 'string',
-            label: 'AI关闭时回复',
+            label: '消息文本',
             visibleWhen: { key: 'thankGiftMessage', equals: true },
           },
-        ],
-      },
-      {
-        id: 'mention',
-        label: '@ 回复',
-        fields: [
-          { key: 'mentionReply', type: 'boolean', label: '启用 @ 回复' },
           {
-            key: 'aiChat',
-            type: 'boolean',
-            label: '使用 AI 回复',
-            visibleWhen: { key: 'mentionReply', equals: true },
-          },
-          {
-            key: 'nonAiReplies.mention',
+            key: 'giftEmojiPool',
             type: 'string',
-            label: 'AI关闭时回复',
-            visibleWhen: { key: 'mentionReply', equals: true },
+            label: 'Emoji池',
+            visibleWhen: { key: 'thankGiftMessage', equals: true },
           },
         ],
       },
@@ -191,18 +197,32 @@ export const configSchema: CategorySchema[] = [
             key: 'aiModel',
             type: 'string',
             label: 'AI 模型',
+            description: '建议使用轻量模型，例如 gpt-5.4-mini',
             visibleWhen: { key: 'aiEnabled', equals: true },
           },
           {
             key: 'aiApiUrl',
             type: 'string',
             label: 'AI 接口地址',
+            description: '示例: https://api.openai.com/v1',
             visibleWhen: { key: 'aiEnabled', equals: true },
           },
           {
             key: 'aiApiKey',
             type: 'string',
             label: 'AI API Key',
+            visibleWhen: { key: 'aiEnabled', equals: true },
+          },
+        ],
+      },
+      {
+        id: 'chat',
+        label: '聊天',
+        fields: [
+          {
+            key: 'mentionReply',
+            type: 'boolean',
+            label: '启用 @ 回复',
             visibleWhen: { key: 'aiEnabled', equals: true },
           },
         ],
@@ -215,12 +235,8 @@ export const configSchema: CategorySchema[] = [
     sections: [
       {
         id: 'about-content',
-        label: '项目信息',
-        fields: [
-          { type: 'readonly', label: '名称', value: 'LiveBot' },
-          { type: 'readonly', label: '平台', value: '抖音直播间 Tampermonkey 用户脚本' },
-          { type: 'readonly', label: '说明', value: '当前页面配置用于控制自动监听与回复行为。' },
-        ],
+        label: '关于',
+        fields: [],
       },
     ],
   },

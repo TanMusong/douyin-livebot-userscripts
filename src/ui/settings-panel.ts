@@ -8,6 +8,7 @@ import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './style
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 import { AIService } from '../services/ai.service';
 import { DonationPopover } from './donation-popover';
+import { PromptOverlay } from './prompt-overlay';
 
 type IconName =
   | 'gear'
@@ -119,6 +120,7 @@ export class SettingsPanel extends FloatingPanel {
   private rightContent?: HTMLElement;
   private readonly aiService = new AIService();
   private readonly donationPopover = new DonationPopover();
+  private readonly prompt = PromptOverlay.shared();
 
   protected get title(): string {
     return '设置';
@@ -217,7 +219,9 @@ export class SettingsPanel extends FloatingPanel {
       minWidth: '96px',
       marginLeft: 'auto',
     });
-    this.saveButton.addEventListener('click', () => this.handleSave());
+    this.saveButton.addEventListener('click', () => {
+      void this.handleSave();
+    });
 
     configSchema.forEach((cat, idx) => {
       const navItem = document.createElement('button');
@@ -671,11 +675,11 @@ export class SettingsPanel extends FloatingPanel {
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
   }
 
-  private handleSave(): void {
+  private async handleSave(): Promise<void> {
     if (!this.isDirty) {
       return;
     }
-    if (!this.canSaveCurrentDraft()) {
+    if (!(await this.canSaveCurrentDraft())) {
       this.syncFooterState();
       this.refreshActiveCategory();
       return;
@@ -702,11 +706,15 @@ export class SettingsPanel extends FloatingPanel {
     this.refreshActiveCategory();
   }
 
-  protected override beforeMinimize(): boolean {
+  protected override async beforeMinimize(): Promise<boolean> {
     if (!this.isDirty) {
       return true;
     }
-    const shouldDiscard = window.confirm('当前有未保存修改，确认放弃并关闭设置面板吗？');
+    const shouldDiscard = await this.prompt.confirm('当前有未保存修改，确认放弃并关闭设置面板吗？', {
+      title: '关闭设置',
+      confirmText: '放弃修改',
+      cancelText: '继续编辑',
+    });
     if (!shouldDiscard) {
       return false;
     }
@@ -854,7 +862,7 @@ export class SettingsPanel extends FloatingPanel {
     this.updateAiTestUi();
   }
 
-  private canSaveCurrentDraft(): boolean {
+  private async canSaveCurrentDraft(): Promise<boolean> {
     if (!this.isAiConfigDirty()) {
       return true;
     }
@@ -867,7 +875,10 @@ export class SettingsPanel extends FloatingPanel {
     this.aiTestState = 'failed';
     this.aiTestMessage = '请先完成 AI 连接测试并通过，再保存模型配置';
     this.updateAiTestUi();
-    window.alert('AI 模型配置已修改，请先执行并通过连接测试后再保存。');
+    await this.prompt.alert('AI 模型配置已修改，请先执行并通过连接测试后再保存。', {
+      title: '保存失败',
+      confirmText: '知道了',
+    });
     return false;
   }
 

@@ -88,23 +88,7 @@ export abstract class FloatingPanel {
   }
 
   public minimize(): void {
-    if (this.state.minimized) {
-      return;
-    }
-    if (!this.beforeMinimize()) {
-      return;
-    }
-
-    this.state.minimized = true;
-    this.persistState();
-    this.root.style.display = 'none';
-    this.minimizedButton = this.manager.createMinimizedButton(
-      this.id,
-      this.title,
-      () => this.restore(),
-      this.state.top,
-      this.state.left,
-    );
+    void this.minimizeInternal();
   }
 
   public restore(): void {
@@ -125,7 +109,7 @@ export abstract class FloatingPanel {
 
   protected abstract get title(): string;
   protected abstract renderBody(): HTMLElement;
-  protected beforeMinimize(): boolean {
+  protected beforeMinimize(): boolean | Promise<boolean> {
     return true;
   }
 
@@ -338,5 +322,26 @@ export abstract class FloatingPanel {
       height: this.state.height,
       minimized: this.state.minimized,
     });
+  }
+
+  private async minimizeInternal(): Promise<void> {
+    if (this.state.minimized) {
+      return;
+    }
+    const allow = await this.beforeMinimize();
+    if (!allow) {
+      return;
+    }
+
+    this.state.minimized = true;
+    this.persistState();
+    this.root.style.display = 'none';
+    this.minimizedButton = this.manager.createMinimizedButton(
+      this.id,
+      this.title,
+      () => this.restore(),
+      this.state.top,
+      this.state.left,
+    );
   }
 }

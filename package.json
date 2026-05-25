@@ -1,11 +1,14 @@
 {
   "name": "live-bot",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run build:all",
+    "build:script": "tsc && vite build",
+    "build:page": "npm run build:script && node scripts/build-page.mjs",
+    "build:all": "npm run build:page",
     "preview": "vite preview"
   },
   "devDependencies": {

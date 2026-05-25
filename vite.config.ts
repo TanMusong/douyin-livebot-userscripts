@@ -25,8 +25,8 @@ export default defineConfig({
 			entry: 'src/main.ts',
 			userscript: {
 				name: 'LiveBot',
-				namespace: 'mailto:tanmusong@protonmail.com',
-				version: '0.1.0',
+				namespace: 'https://github.com/TanMusong',
+				version: '0.1.1',
 				description: '抖音直播间自动化助手，支持欢迎、点赞、礼物、AI回复与日志设置面板。',
 				author: 'tms',
 				license: 'MIT',

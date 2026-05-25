@@ -1,4 +1,5 @@
 import { applyStyles, uiTheme } from './styles';
+import wxQrcode from '../../res/wx_qrcode.png?inline';
 
 interface DonationPopoverState {
   overlay: HTMLDivElement;
@@ -24,7 +25,8 @@ export class DonationPopover {
     const card = document.createElement('div');
     applyStyles(card, {
       position: 'fixed',
-      width: '300px',
+      width: '320px',
+      height: '320px',
       background: 'linear-gradient(155deg, rgba(22, 31, 61, 0.9), rgba(10, 16, 34, 0.94))',
       border: `1px solid ${uiTheme.border}`,
       borderRadius: '16px',
@@ -32,22 +34,24 @@ export class DonationPopover {
       padding: '14px',
       display: 'flex',
       flexDirection: 'column',
-      gap: '12px',
+      justifyContent: 'space-between',
+      gap: '10px',
       overflow: 'hidden',
       backdropFilter: 'blur(12px)',
       animation: 'livebotDonateCardIn 260ms ease-out',
       transformOrigin: 'top center',
+      boxSizing: 'border-box',
     });
 
     const rect = anchor.getBoundingClientRect();
     const viewportPadding = 10;
     const left = Math.min(
       Math.max(viewportPadding, rect.left),
-      Math.max(viewportPadding, window.innerWidth - 300 - viewportPadding),
+      Math.max(viewportPadding, window.innerWidth - 320 - viewportPadding),
     );
-    const top = rect.top - 360 < viewportPadding
-      ? Math.min(window.innerHeight - 360 - viewportPadding, rect.bottom + 8)
-      : rect.top - 360;
+    const top = rect.top - 320 < viewportPadding
+      ? Math.min(window.innerHeight - 320 - viewportPadding, rect.bottom + 8)
+      : rect.top - 320;
     card.style.left = `${left}px`;
     card.style.top = `${Math.max(viewportPadding, top)}px`;
 
@@ -66,17 +70,19 @@ export class DonationPopover {
       border: `1px solid ${uiTheme.borderMuted}`,
       borderRadius: '14px',
       background: 'linear-gradient(180deg, rgba(13,20,40,0.82), rgba(9,14,30,0.84))',
-      padding: '12px',
+      padding: '10px',
       display: 'flex',
       flexDirection: 'column',
-      gap: '10px',
+      flex: '1',
+      justifyContent: 'center',
+      gap: '8px',
       alignItems: 'center',
     });
 
     const qrFake = document.createElement('div');
     applyStyles(qrFake, {
-      width: '178px',
-      height: '178px',
+      width: '196px',
+      height: '196px',
       borderRadius: '10px',
       background:
         'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(232,242,255,0.95))',
@@ -86,38 +92,32 @@ export class DonationPopover {
       placeItems: 'center',
     });
 
-    const qrPattern = document.createElement('div');
-    applyStyles(qrPattern, {
-      width: '148px',
-      height: '148px',
-      background:
-        'repeating-linear-gradient(45deg, rgba(20,36,68,0.92) 0 6px, rgba(233,240,255,0.92) 6px 12px)',
+    const qrImage = document.createElement('img');
+    qrImage.src = wxQrcode;
+    qrImage.alt = '微信赞赏二维码';
+    applyStyles(qrImage, {
+      width: '168px',
+      height: '168px',
       borderRadius: '6px',
-      position: 'relative',
-      overflow: 'hidden',
+      objectFit: 'cover',
+      display: 'block',
     });
-
-    const qrLabel = document.createElement('div');
-    qrLabel.textContent = '微信示意码';
-    applyStyles(qrLabel, {
-      position: 'absolute',
-      left: '50%',
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
-      color: '#1c2e56',
-      fontSize: '12px',
-      fontWeight: '700',
-      background: 'rgba(255,255,255,0.72)',
-      borderRadius: '999px',
-      padding: '2px 8px',
-    });
-    qrPattern.appendChild(qrLabel);
-    qrFake.appendChild(qrPattern);
+    qrFake.appendChild(qrImage);
 
     preview.append(qrFake);
 
+    const tip = document.createElement('div');
+    tip.textContent = '您的赞赏将帮助程序持续更新';
+    applyStyles(tip, {
+      marginTop: '0',
+      fontSize: '12px',
+      lineHeight: '1.35',
+      color: uiTheme.textDim,
+      textAlign: 'center',
+    });
+
     this.ensureAnimationStyles();
-    card.append(title, preview);
+    card.append(title, preview, tip);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
 

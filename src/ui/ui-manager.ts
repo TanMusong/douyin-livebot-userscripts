@@ -18,7 +18,6 @@ export class UIManager {
         this.panels = [this.logPanel, this.settingsPanel];
         subscribeConfig((cfg) => {
             if (!cfg.enabled) {
-                this.settingsPanel.minimize();
                 this.logPanel.hideAll();
             } else {
                 this.logPanel.showByState();

@@ -50,7 +50,6 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 - `CooldownService`：按模块、key 和扩展字段记录冷却时间，防止重复触发。
 - `ChatService`：统一消息发送入口，维护有限队列，避免并发发送。
 - `AIService`：使用 `GM_xmlhttpRequest` 调用兼容 OpenAI Chat Completions 结构的接口。
-- `sendMessage`：抖音 DOM 发送适配，受 `window["sendMode"]` 控制，关闭时只记录日志。
 - `configSchema`：设置面板字段来源，新增配置项时必须同步配置类型、默认值和 schema。
 - `FloatingPanel`：UI 面板基础类，负责固定定位、拖拽、缩放、最小化和 z-index。
 
@@ -71,7 +70,6 @@ LiveBot 是一个面向抖音直播间的 Tampermonkey 用户脚本项目，用�
 - 触发类回复必须使用 `CooldownService` 或等价节流机制。
 - 禁止为追求响应速度绕过冷却、队列或配置开关。
 - 禁止在未确认的情况下扩大自动发送场景。
-- 默认应支持 `sendMode` 关闭时只记录日志，不真实点击发送按钮。
 
 ### 兼容性约束
 

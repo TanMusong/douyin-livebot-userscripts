@@ -1,15 +1,12 @@
-name: Release Userscript
+name: Publish Userscript
 
 on:
   push:
     tags:
-      - 'v*'
-
-permissions:
-  contents: write
+      - "v*"
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -27,8 +24,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Release
-        uses: softprops/action-gh-release@v2
+      - name: Push to public repo
+        uses: cpina/github-action-push-to-another-repository@main
+        env:
+          API_TOKEN_GITHUB: ${{ secrets.PUBLIC_REPO_TOKEN }}
         with:
-          files: |
-            dist/*.user.js
+          source-directory: dist
+          destination-github-username: 你的GitHub用户名
+          destination-repository-name: public-userscripts
+          user-email: your@email.com
+          commit-message: |
+            release: ${{ github.ref_name }}
+          target-branch: main

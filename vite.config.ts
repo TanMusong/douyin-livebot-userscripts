@@ -24,10 +24,10 @@ export default defineConfig({
 		monkey({
 			entry: 'src/main.ts',
 			userscript: {
-				name: 'LiveBot',
+				name: '🤖 LiveBot｜抖音直播智能场控助手 🚀',
 				namespace: 'https://github.com/TanMusong',
 				version: '0.1.1',
-				description: '抖音直播间自动化助手，支持欢迎、点赞、礼物、AI回复与日志设置面板。',
+				description: '🎤 专为抖音直播打造的智能场控机器人，支持进场欢迎、点赞感谢、礼物播报、AI自动回复、实时日志与可视化设置面板，让直播互动更轻松、更专业！',
 				author: 'tms',
 				license: 'MIT',
 				match: ['https://live.douyin.com/*'],

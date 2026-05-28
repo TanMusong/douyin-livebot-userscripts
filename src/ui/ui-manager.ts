@@ -11,12 +11,14 @@ export class UIManager {
     private readonly settingsPanel: SettingsPanel;
     private readonly panels: FloatingPanel[];
     private zIndexCounter = 1200;
+    private initialized = false;
+    private unlistenConfig?: () => void;
 
     public constructor() {
         this.logPanel = new LogPanel(this);
         this.settingsPanel = new SettingsPanel(this.logPanel, this);
         this.panels = [this.logPanel, this.settingsPanel];
-        subscribeConfig((cfg) => {
+        this.unlistenConfig = subscribeConfig((cfg) => {
             if (!cfg.enabled) {
                 this.logPanel.hideAll();
             } else {
@@ -26,11 +28,25 @@ export class UIManager {
     }
 
     public install(): void {
+        if (this.initialized) {
+            return;
+        }
+        this.initialized = true;
         if (document.readyState === 'loading') {
             window.addEventListener('DOMContentLoaded', () => this.initialize());
         } else {
             this.initialize();
         }
+    }
+
+    public destroy(): void {
+        if (!this.initialized) {
+            return;
+        }
+        this.initialized = false;
+        this.unlistenConfig?.();
+        this.unlistenConfig = undefined;
+        this.panels.forEach((panel) => panel.unmount());
     }
 
     public raisePanel(panel: FloatingPanel): void {
@@ -68,10 +84,22 @@ export class UIManager {
         }
     }
 }
+let uiManagerRef: UIManager | null = null;
 
-export const uiManager = new UIManager();
+export function getUIManager(): UIManager {
+    if (!uiManagerRef) {
+        uiManagerRef = new UIManager();
+    }
+    return uiManagerRef;
+}
+
+export function resetUIManager(): void {
+    uiManagerRef?.destroy();
+    uiManagerRef = null;
+}
+
 export const inspector = {
     append: (level: LogLevel, module: string | null, message: string, args: unknown[]) => {
-        uiManager.appendLog(level, module, message, args);
+        getUIManager().appendLog(level, module, message, args);
     },
 };

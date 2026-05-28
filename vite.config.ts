@@ -26,7 +26,7 @@ export default defineConfig({
 			userscript: {
 				name: '🤖 LiveBot｜抖音直播智能场控助手 🚀',
 				namespace: 'https://github.com/TanMusong',
-				version: '0.1.1',
+				version: '0.1.3',
 				description: '🎤 专为抖音直播打造的智能场控机器人，支持进场欢迎、点赞感谢、礼物播报、AI自动回复、实时日志与可视化设置面板，让直播互动更轻松、更专业！',
 				author: 'tms',
 				license: 'MIT',

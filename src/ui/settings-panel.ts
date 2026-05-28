@@ -140,13 +140,15 @@ export class SettingsPanel extends FloatingPanel {
     this.savedConfig = this.cloneConfig(cfg);
     this.draftConfig = this.cloneConfig(cfg);
     subscribeConfig((next) => {
-      this.savedConfig.robotName = next.robotName;
-      this.savedConfig.streamerName = next.streamerName;
+      this.savedConfig = this.cloneConfig(next);
       if (!this.isDirty) {
+        this.draftConfig = this.cloneConfig(next);
+      } else {
         this.draftConfig.robotName = next.robotName;
         this.draftConfig.streamerName = next.streamerName;
       }
       this.refreshActiveCategory();
+      this.syncFooterState();
     });
   }
 

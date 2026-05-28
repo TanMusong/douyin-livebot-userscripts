@@ -78,6 +78,14 @@ export abstract class FloatingPanel {
     }
   }
 
+  public unmount(): void {
+    if (this.minimizedButton) {
+      this.manager.removeMinimizedButton(this.id);
+      this.minimizedButton = undefined;
+    }
+    this.root.remove();
+  }
+
   public setZIndex(value: number): void {
     this.state.zIndex = value;
     this.root.style.zIndex = `${value}`;

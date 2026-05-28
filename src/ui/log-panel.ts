@@ -379,11 +379,12 @@ export class LogPanel extends FloatingPanel {
       zIndex: '20',
     });
 
-    const makeBtn = (title: string, icon: string): HTMLButtonElement => {
+    const makeBtn = (title: string, iconSvg: string): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.title = title;
-      btn.textContent = icon;
+      btn.setAttribute('aria-label', title);
+      btn.innerHTML = iconSvg;
       applyStyles(btn, {
         width: '34px',
         height: '34px',
@@ -391,7 +392,7 @@ export class LogPanel extends FloatingPanel {
         borderRadius: '999px',
         background: 'rgba(14, 22, 42, 0.8)',
         color: uiTheme.text,
-        fontSize: '16px',
+        padding: '0',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -401,14 +402,20 @@ export class LogPanel extends FloatingPanel {
       return btn;
     };
 
-    this.floatingFollowBtn = makeBtn('回到底部并跟随', '↧');
+    this.floatingFollowBtn = makeBtn(
+      '回到底部并跟随',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg>',
+    );
     this.floatingFollowBtn.style.display = this.autoFollow ? 'none' : 'inline-flex';
     this.floatingFollowBtn.addEventListener('click', () => {
       this.logContainer.scrollTo({ top: this.logContainer.scrollHeight, behavior: 'smooth' });
       setTimeout(() => this.setAutoFollow(true), 300);
     });
 
-    this.floatingClearBtn = makeBtn('清空日志', '⌫');
+    this.floatingClearBtn = makeBtn(
+      '清空日志',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 4h6"/><path d="m7 7 1 11h8l1-11"/><path d="M10 10v6"/><path d="M14 10v6"/></svg>',
+    );
     this.floatingClearBtn.addEventListener('click', () => this.clearLogs());
 
     wrapper.append(this.floatingFollowBtn, this.floatingClearBtn);

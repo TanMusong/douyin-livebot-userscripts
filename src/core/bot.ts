@@ -87,7 +87,6 @@ export class Bot {
 		this.syncIdentityFromPage();
 		void this.syncStreamerNameAsync();
 
-		saveConfigKey('enabled', false);
 		this.unsubscribeConfig = subscribeConfig((cfg) => {
 			this.applyConfig(cfg);
 		});

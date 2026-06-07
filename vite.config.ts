@@ -32,7 +32,7 @@ export default defineConfig({
 				author: 'tms',
 				license: 'MIT',
 				match: ['https://live.douyin.com/*'],
-				grant: ['GM_xmlhttpRequest']
+				grant: ['GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'GM_deleteValue'],
 			}
 		}),
 
@@ -44,7 +44,7 @@ export default defineConfig({
 				stringArrayThreshold: 0.75,
 				identifierNamesGenerator: 'hexadecimal',
 				selfDefending: false,
-				reservedNames: ['GM_xmlhttpRequest'],
+				reservedNames: ['GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'GM_deleteValue'],
 			},
 		}),
 	],

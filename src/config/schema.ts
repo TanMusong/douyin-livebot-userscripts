@@ -55,7 +55,7 @@ export const configSchema: CategorySchema[] = [
 				id: 'runtime',
 				label: '运行',
 				fields: [
-					{ key: 'enabled', type: 'boolean', label: '总开关', description: '每次刷新时默认关闭' },
+					{ key: 'enabled', type: 'boolean', label: '总开关', description: '刷新后默认关闭' },
 					{ type: 'readonly', label: '机器人名称', value: 'config:robotName' },
 					{ type: 'readonly', label: '主播名称', value: 'config:streamerName' },
 				],
@@ -229,6 +229,17 @@ export const configSchema: CategorySchema[] = [
 			},
 		],
 	},
+{
+	id: 'streamer-configs',
+	label: '配置列表',
+	sections: [
+		{
+			id: 'config-list',
+			label: '配置列表',
+			fields: [],
+		},
+	],
+},
 	{
 		id: 'about',
 		label: '关于',

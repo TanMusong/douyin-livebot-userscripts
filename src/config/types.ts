@@ -1,5 +1,6 @@
 export interface IConfig {
 	enabled: boolean;
+	debugMode: boolean;
 	robotName: string;
 	streamerName: string;
 	aiEnabled: boolean;

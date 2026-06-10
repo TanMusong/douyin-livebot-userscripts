@@ -6,10 +6,19 @@ import {
 import { log } from '../../utils/logger';
 import { sleep } from '../../utils/wait';
 import { Module } from '../../shared/modules';
+import { loadConfig } from '../../config/store';
 
 
 
 export async function sendMessage(message: string, module: Module): Promise<void> {
+
+	const config = loadConfig();
+	if (config.debugMode) {
+		log.info(module, `[调试模式] 填充消息: ${message}`);
+		return;
+	}
+
+
 	const chatInputContainer = document.querySelector<HTMLElement>(CHAT_INPUT_CONTAINER_SELECTOR);
 	if (!chatInputContainer) {
 		log.warn(module, '未找到聊天输入框容器');

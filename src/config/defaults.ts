@@ -4,6 +4,7 @@ const env = (import.meta as ImportMeta & { env?: Record<string, string | undefin
 
 export const config: IConfig = {
 	enabled: false,
+	debugMode: false,
 	robotName: env.VITE_LIVEBOT_ROBOT_NAME ?? 'LiveBot',
 	streamerName: env.VITE_LIVEBOT_STREAMER_NAME ?? '',
 	aiEnabled: false,

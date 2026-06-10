@@ -56,6 +56,7 @@ export const configSchema: CategorySchema[] = [
 				label: '运行',
 				fields: [
 					{ key: 'enabled', type: 'boolean', label: '总开关', description: '刷新后默认关闭' },
+					{ key: 'debugMode', type: 'boolean', label: '调试模式', description: '开启时消息不会实际发送，仅用于测试' },
 					{ type: 'readonly', label: '机器人名称', value: 'config:robotName' },
 					{ type: 'readonly', label: '主播名称', value: 'config:streamerName' },
 				],

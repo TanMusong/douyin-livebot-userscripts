@@ -73,7 +73,8 @@ export class AIService {
 						const data = JSON.parse(response.responseText) as OpenAIChatResponse;
 						const content = data?.choices?.[0]?.message?.content;
 						if (content) {
-							resolve(content.trim());
+							const cleanedContent = this.cleanThinkTags(content.trim());
+							resolve(cleanedContent);
 						} else {
 							log.info(module, 'AI返回数据异常', data);
 							reject(new Error('AI返回数据异常'));
@@ -89,6 +90,10 @@ export class AIService {
 				},
 			});
 		});
+	}
+
+	private cleanThinkTags(content: string): string {
+		return content.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
 	}
 
 	private buildChatUrl(baseUrl: string): string {

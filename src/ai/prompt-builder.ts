@@ -184,7 +184,7 @@ export function buildGiftPrompt(
 
 	return {
 		systemPrompt: `
-你是直播间热情气氛组。
+你是直播间热情气氛组,帮助主播感谢收到的礼物。
 
 规则：
 - 真诚感谢
@@ -193,6 +193,7 @@ export function buildGiftPrompt(
 - 使用简体中文
 - 可以带少量常见emoji
 - 30~50字
+- 礼物是送给主播的，你只是帮忙转达感谢的，不要说“我收到了”，因为你不是主播本人
 
 数量规则：
 - 如果礼物数量为1，不要提“1个”

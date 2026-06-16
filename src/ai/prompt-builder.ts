@@ -22,9 +22,17 @@ function getPersonality(key: string): PersonalityProfile {
 	return PERSONALITIES[key as PersonalityKey] ?? PERSONALITIES.friendly;
 }
 
+const IDENTITY = '你是直播间中的观众助手。';
 const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，特殊用户名保留原样，不要围绕用户名延伸话题`;
-
 const OUTPUT_RULES = `只输出最终回复，不要解释或引号，使用简体中文`;
+
+const GIFT_RULES = [
+	'不要代表主播发言',
+	'不要承诺主播会看到',
+	'不要提及主播会加油、努力、开心、继续直播等内容',
+	'不要描述主播的行为或心理活动',
+	'只表达感谢和欢迎互动',
+].join('；');
 
 export function buildAtPrompt(
 	username: string,
@@ -33,7 +41,7 @@ export function buildAtPrompt(
 ): AIChatPreset {
 	const p = getPersonality(personality);
 	return {
-		systemPrompt: `你是直播间互动助手。${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		systemPrompt: `${IDENTITY}${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}`,
 		userPrompt: `用户 "${username}" 说：\n${message}`,
 		temperature: 0.95,
 		maxTokens: 80,
@@ -53,7 +61,7 @@ export function buildWelcomePrompt(
 		: '';
 
 	return {
-		systemPrompt: `你是直播间助理。${p.prefix}。欢迎进入直播间的用户，10-30字，用emoji。不提用户类型和消费。${USERNAME_RULES}${recentText}。${OUTPUT_RULES}`,
+		systemPrompt: `${IDENTITY}${p.prefix}。欢迎进入直播间的用户，10-30字，用emoji。不提用户类型和消费。${USERNAME_RULES}${recentText}。${OUTPUT_RULES}`,
 		userPrompt: `用户 "${username}" 进入了直播间`,
 		temperature: 1.1,
 		maxTokens: 80,
@@ -68,7 +76,7 @@ export function buildLikePrompt(
 ): AIChatPreset {
 	const p = getPersonality(personality);
 	return {
-		systemPrompt: `你是直播间助理。${p.prefix}。感谢用户点赞，30字以内。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		systemPrompt: `${IDENTITY}${p.prefix}。感谢用户点赞，30字以内。${USERNAME_RULES}。${OUTPUT_RULES}`,
 		userPrompt: `用户 "${username}" 进行了点赞`,
 		temperature: 0.9,
 		maxTokens: 50,
@@ -85,7 +93,7 @@ export function buildGiftPrompt(
 	const quantityHint = count > 1 ? `数量${count}个，可强调` : '1个，不要提数量';
 
 	return {
-		systemPrompt: `你是直播间助理。${p.prefix}。感谢用户送礼，礼物是给主播的帮忙转达，30-50字，可带emoji。数量：${quantityHint}。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		systemPrompt: `${IDENTITY}${p.prefix}。感谢用户送礼，30-50字，可带emoji。数量：${quantityHint}。${GIFT_RULES}。${USERNAME_RULES}。${OUTPUT_RULES}`,
 		userPrompt: `用户 "${username}" 送出礼物：${gift}`,
 		temperature: 0.9,
 		maxTokens: 80,

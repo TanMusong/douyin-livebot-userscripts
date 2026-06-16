@@ -32,7 +32,8 @@ export class LikeHandler {
 	}
 
 	private async sendAiLike(username: string): Promise<void> {
-		const preset = buildLikePrompt(username);
+		const cfg = loadConfig();
+		const preset = buildLikePrompt(username, cfg.aiPersonality);
 
 		try {
 			const reply = await this.aiService.chat(preset, Module.LIKE);

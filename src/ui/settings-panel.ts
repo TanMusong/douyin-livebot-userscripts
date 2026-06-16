@@ -88,6 +88,7 @@ const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
   aiModel: 'brain',
   aiApiUrl: 'link',
   aiApiKey: 'key',
+  aiPersonality: 'spark',
 };
 
 const MESSAGE_TEXT_KEYS: ConfigFieldKey[] = [
@@ -568,6 +569,32 @@ export class SettingsPanel extends FloatingPanel {
       });
 
       controlWrap.append(slider, numInput);
+    } else if (field.type === 'select') {
+      const select = document.createElement('select');
+      select.style.height = '32px';
+      select.style.padding = '0 10px';
+      select.style.border = `1px solid ${uiTheme.borderMuted}`;
+      select.style.borderRadius = '10px';
+      select.style.background = 'rgba(12, 19, 38, 0.72)';
+      select.style.color = uiTheme.text;
+      select.style.outline = 'none';
+      select.style.fontSize = '12px';
+      select.style.cursor = 'pointer';
+      select.style.minWidth = '140px';
+
+      for (const opt of field.options ?? []) {
+        const option = document.createElement('option');
+        option.value = opt.value;
+        option.textContent = opt.label;
+        select.appendChild(option);
+      }
+
+      select.value = String(current ?? '');
+      select.addEventListener('change', () => {
+        this.setFieldValue(field, select.value);
+      });
+
+      controlWrap.appendChild(select);
     }
 
     container.append(label, controlWrap);

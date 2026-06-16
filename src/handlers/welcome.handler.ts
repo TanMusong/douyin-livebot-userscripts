@@ -51,7 +51,8 @@ export class WelcomeHandler {
   }
 
   private async sendAiWelcome(username: string, type: 'fans' | 'guest'): Promise<void> {
-    const prompt = buildWelcomePrompt(username, type, this.recentWelcomeReplies);
+    const cfg = loadConfig();
+    const prompt = buildWelcomePrompt(username, type, this.recentWelcomeReplies, cfg.aiPersonality);
     try {
       const reply = await this.aiService.chat(prompt, Module.ENTER);
       this.recentWelcomeReplies.push(reply);

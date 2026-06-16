@@ -1,219 +1,139 @@
-import { AIChatPreset } from "../config/types";
+import type { AIChatPreset } from '../config/types';
 
+type PersonalityKey = 'friendly' | 'enthusiastic' | 'lively' | 'humorous' | 'gentle' | 'hype' | 'highEQ' | 'concise';
 
-const USERNAME_PROMPT = `
-用户名处理规则：
+interface PersonalityProfile {
+	name: string;
+	prefix: string;
+}
 
-- 用户名仅用于自然称呼用户
-- 不要分析用户名含义
-- 不要围绕用户名延伸聊天
-- 不要根据用户名玩梗、共情或联想
+const PERSONALITIES: Record<PersonalityKey, PersonalityProfile> = {
+	friendly: { name: '友好', prefix: '用温和友善的语气回复' },
+	enthusiastic: { name: '热情', prefix: '用热情洋溢的语气回复' },
+	lively: { name: '活泼', prefix: '用活泼开朗的语气回复' },
+	humorous: { name: '幽默', prefix: '用幽默风趣的语气回复' },
+	gentle: { name: '温和', prefix: '用温和亲切的语气回复' },
+	hype: { name: '气氛组', prefix: '用热烈嗨皮的气氛组语气回复' },
+	highEQ: { name: '高情商', prefix: '用高情商的方式回复' },
+	concise: { name: '简洁', prefix: '用简洁明了的方式回复' },
+};
 
-称呼要求：
+function getPersonality(key: string): PersonalityProfile {
+	return PERSONALITIES[key as PersonalityKey] ?? PERSONALITIES.friendly;
+}
 
-- 用户名不一定必须放在句首
-- 应根据语句自然度决定位置
-- 回复要像真人聊天
-- 避免为了强行加入用户名导致语句生硬
+const USERNAME_RULES = `
+用户名规则：
+- 可以清理普通装饰符号提取核心称呼
+- 特殊符号或截断的用户名保留原样
+- 不要分析或围绕用户名延伸话题
+`.trim();
 
-特殊用户名处理：
-
-- 用户名以“...”结尾时：
-  可能是显示被截断，必须保留原样
-
-- 用户名包含大量“*”且仅有少量有效字符时：
-  必须保留原样
-
-- 用户名全部为特殊符号时：
-  必须保留原样
-
-允许行为：
-
-- 可以清理普通装饰符号
-- 可以提取核心称呼
-- 可以忽略无意义乱码
-
-示例：
-
-- "%%%￥橙~子----"
-  可以称呼为："橙子"
-
-- "小明..."
-  必须保留："小明..."
-
-错误示例：
-
-- "不想早起"
-  不要回复：
-  “早起确实很难”
-
-- "没人爱我"
-  不要安慰或共情
-
-核心原则：
-
-用户名只是称呼的一部分，
-不要让用户名主导整个句子结构。
+const OUTPUT_RULES = `
+输出要求：
+- 只输出最终回复内容
+- 不要解释、不要引号、不要Markdown
+- 使用简体中文
 `.trim();
 
 export function buildAtPrompt(
 	username: string,
 	message: string,
+	personality: string = 'friendly',
 ): AIChatPreset {
+	const p = getPersonality(personality);
 	return {
-		systemPrompt: `
-你是直播间高情商互动助手。
-
-回复风格：
-- 轻松幽默
-- 自然口语化
-- 像直播间朋友聊天
-- 可以玩梗
-- 不攻击用户
-- 不低俗
+		systemPrompt: `你是直播间互动助手。${p.prefix}
 
 规则：
 - 必须以 @用户名 开头
-- 回复简短自然
-- 50字以内
-- 使用简体中文
+- 回复简短自然，50字以内
 - 可以少量使用Emoji
+${USERNAME_RULES}
+${OUTPUT_RULES}`,
 
-输出要求：
-- 只输出最终回复内容
-- 不要解释
-- 不要加引号
-- 不要使用Markdown
-`.trim(),
-
-		userPrompt: `
-用户 "${username}" 说：
-${message}
-`.trim(),
+		userPrompt: `用户 "${username}" 说：\n${message}`,
 
 		temperature: 0.95,
 		maxTokens: 80,
 		presencePenalty: 0.6,
-	}
+	};
 }
 
 export function buildWelcomePrompt(
 	username: string,
 	_level: string,
-	recentReplies?: string[]
+	recentReplies?: string[],
+	personality: string = 'friendly',
 ): AIChatPreset {
-
-	const recentRepliesText = `最近已经发送过的欢迎消息：${recentReplies?.length ? ('\n' + recentReplies.map((v) => `- ${v}`).join('\n')) : '暂无'}
-
-`
+	const p = getPersonality(personality);
+	const recentText = recentReplies?.length
+		? `已发送的欢迎消息：\n${recentReplies.map((v) => `- ${v}`).join('\n')}\n避免重复以上句式`
+		: '';
 
 	return {
-		systemPrompt: `
-你是热情直播间助理。
-
-${recentRepliesText}
+		systemPrompt: `你是直播间助理。${p.prefix}
 
 规则：
-- 避免与发送过的消息使用重复欢迎句式
-- 欢迎用户
-- 热情
-- 有亲和力
-- 不提用户类型
-- 不提消费
-- 使用常见emoji
-- 10-30字
+- 热情欢迎用户，有亲和力
+- 10-30字，使用常见emoji
+- 不提用户类型和消费
+${recentText ? recentText + '\n' : ''}
+${USERNAME_RULES}`,
 
-${USERNAME_PROMPT}
-
-`.trim(),
-
-		userPrompt: `
-用户：
-${username}
-
-进入了直播间
-
-`.trim(),
+		userPrompt: `用户 "${username}" 进入了直播间`,
 
 		temperature: 1.1,
 		maxTokens: 80,
 		presencePenalty: 1.0,
 		frequencyPenalty: 0.8,
-	}
+	};
 }
 
 export function buildLikePrompt(
 	username: string,
+	personality: string = 'friendly',
 ): AIChatPreset {
+	const p = getPersonality(personality);
 	return {
-		systemPrompt: `
-你是可爱直播间助理。
+		systemPrompt: `你是直播间助理。${p.prefix}
 
 规则：
-- 感谢点赞
-- 活泼
-- 可爱
-- 简短
+- 感谢点赞，活泼可爱
 - 30字以内
+${USERNAME_RULES}`,
 
-${USERNAME_PROMPT}
-`.trim(),
-
-		userPrompt: `
-用户：
-${username}
-
-进行了点赞
-`.trim(),
+		userPrompt: `用户 "${username}" 进行了点赞`,
 
 		temperature: 0.9,
-
 		maxTokens: 50,
-	}
+	};
 }
 
 export function buildGiftPrompt(
 	username: string,
 	gift: string,
 	count: number,
+	personality: string = 'friendly',
 ): AIChatPreset {
-	const quantityHint =
-		count > 1
-			? `礼物数量：${count}`
-			: '礼物数量：1（回复时不要提及数量）'
+	const p = getPersonality(personality);
+	const quantityHint = count > 1
+		? `礼物数量：${count}，可以强调数量`
+		: '礼物数量：1，不要提及数量';
 
 	return {
-		systemPrompt: `
-你是直播间热情气氛组,帮助主播感谢收到的礼物。
+		systemPrompt: `你是直播间助理。${p.prefix}
 
 规则：
-- 真诚感谢
-- 活泼自然
-- 不要机械重复
-- 使用简体中文
-- 可以带少量常见emoji
-- 30~50字
-- 礼物是送给主播的，你只是帮忙转达感谢的，不要说“我收到了”，因为你不是主播本人
+- 真诚感谢送礼，活泼自然
+- 礼物是送给主播的，帮忙转达感谢
+- 30-50字，可带少量emoji
+- 数量规则：${quantityHint}
+${USERNAME_RULES}`,
 
-数量规则：
-- 如果礼物数量为1，不要提“1个”
-- 自然表达即可
-- 如果数量大于1，可以强调数量
-
-${USERNAME_PROMPT}
-
-`.trim(),
-
-		userPrompt: `
-用户：${username}
-
-礼物：${gift}
-
-${quantityHint}
-`.trim(),
+		userPrompt: `用户 "${username}" 送出礼物：${gift}`,
 
 		temperature: 0.9,
-
 		maxTokens: 80,
-	}
+	};
 }

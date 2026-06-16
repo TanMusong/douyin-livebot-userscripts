@@ -1,6 +1,6 @@
 import type { IConfig, NonAiReplyConfig } from './types';
 
-type PrimitiveFieldType = 'boolean' | 'string' | 'number';
+type PrimitiveFieldType = 'boolean' | 'string' | 'number' | 'select';
 export type ConfigFieldType = PrimitiveFieldType | 'readonly';
 
 type TopLevelConfigKey = keyof IConfig;
@@ -25,6 +25,7 @@ export interface WritableFieldSchema extends BaseFieldSchema {
 	max?: number;
 	step?: number;
 	displayUnit?: 'seconds';
+	options?: Array<{ value: string; label: string }>;
 }
 
 export interface ReadonlyFieldSchema extends BaseFieldSchema {
@@ -212,6 +213,22 @@ export const configSchema: CategorySchema[] = [
 						type: 'string',
 						label: 'AI API Key',
 						visibleWhen: { key: 'aiEnabled', equals: true },
+					},
+					{
+						key: 'aiPersonality',
+						type: 'select',
+						label: 'AI 性格',
+						visibleWhen: { key: 'aiEnabled', equals: true },
+						options: [
+							{ value: 'friendly', label: '😊 友好' },
+							{ value: 'enthusiastic', label: '🔥 热情' },
+							{ value: 'lively', label: '⚡ 活泼' },
+							{ value: 'humorous', label: '😄 幽默' },
+							{ value: 'gentle', label: '🌸 温和' },
+							{ value: 'hype', label: '🎉 气氛组' },
+							{ value: 'highEQ', label: '✨ 高情商' },
+							{ value: 'concise', label: '🎯 简洁' },
+						],
 					},
 				],
 			},

@@ -7,6 +7,7 @@ export interface IConfig {
 	aiModel: string;
 	aiApiUrl: string;
 	aiApiKey: string;
+	aiPersonality: string;
 	nonAiReplies: NonAiReplyConfig;
 	welcomeMessage: boolean;
 	welcomeMessageCooldown: number;

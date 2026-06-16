@@ -32,7 +32,8 @@ export class GiftHandler {
 	}
 
 	private async sendAiThankGift(username: string, gift: string, count: number): Promise<void> {
-		const prompt = buildGiftPrompt(username, gift, count);
+		const cfg = loadConfig();
+		const prompt = buildGiftPrompt(username, gift, count, cfg.aiPersonality);
 
 		try {
 			const reply = await this.aiService.chat(prompt, Module.GIFT);

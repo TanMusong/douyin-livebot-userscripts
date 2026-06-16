@@ -308,7 +308,7 @@ export class SettingsPanel extends FloatingPanel {
       this.statusText.style.display = showSave ? 'block' : 'none';
     }
     if (this.botToggleButton) {
-      this.botToggleButton.style.display = 'inline-flex';
+      this.botToggleButton.style.marginLeft = showSave ? '0' : 'auto';
     }
     if (this.footerBar) {
       this.footerBar.style.display = 'flex';

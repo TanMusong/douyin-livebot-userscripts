@@ -91,19 +91,17 @@ return withRuntimeEnabled({ ...defaultConfig });
 }
 
 const current = { ...defaultConfig, ...(stored as Partial<IConfig>) } as IConfig;
-const enabled = Boolean((stored as Partial<IConfig>).enabled ?? runtimeEnabled);
-runtimeEnabled = enabled;
 const streamerName = normalizeStreamerName(current.streamerName);
 if (!streamerName) {
-return withRuntimeEnabled({ ...current, enabled });
+return withRuntimeEnabled(current);
 }
 
 const streamerSaved = loadStreamerConfig(streamerName);
 if (!streamerSaved) {
-return withRuntimeEnabled({ ...current, enabled });
+return withRuntimeEnabled(current);
 }
 
-const merged = { ...defaultConfig, ...current, ...streamerSaved, enabled } as IConfig;
+const merged = { ...defaultConfig, ...current, ...streamerSaved } as IConfig;
 return withRuntimeEnabled(merged);
 }
 

@@ -56,6 +56,8 @@ export class Bot {
 	private readonly chatObserver = new ChatObserver();
 	private readonly giftObserver = new GiftObserver();
 	private readonly activeObservers = new Set<string>();
+	private liveEndObserver: MutationObserver | null = null;
+	private liveEndDetected = false;
 
 	private isStarted = false;
 	private hasRequestedAiPermission = false;
@@ -128,17 +130,21 @@ export class Bot {
 
 		this.isStarted = true;
 		this.hasRequestedAiPermission = false;
+		this.liveEndDetected = false;
+		this.startLiveEndObserver();
 		log.info(Module.CORE, '脚本总开关已开启，开始监听直播间事件');
 	}
 
 	private stop(): void {
 		if (!this.isStarted) {
 			this.disconnectAllObservers();
+			this.stopLiveEndObserver();
 			return;
 		}
 
 		this.isStarted = false;
 		this.disconnectAllObservers();
+		this.stopLiveEndObserver();
 		log.info(Module.CORE, '脚本总开关已关闭，已停止所有直播间监听');
 	}
 
@@ -201,6 +207,46 @@ export class Bot {
 		this.chatObserver.disconnect();
 		this.giftObserver.disconnect();
 		this.activeObservers.clear();
+	}
+
+	private startLiveEndObserver(): void {
+		if (this.liveEndObserver) {
+			return;
+		}
+
+		const checkForLiveEnd = (): void => {
+			if (this.liveEndDetected) {
+				return;
+			}
+			const text = document.body.textContent ?? '';
+			if (!text.includes('直播已结束')) {
+				return;
+			}
+			this.liveEndDetected = true;
+			saveConfigKey('enabled', false);
+			void PromptOverlay.shared().alert('直播已结束，机器人已自动暂停。', {
+				title: '直播结束',
+				confirmText: '知道了',
+			});
+		};
+
+		this.liveEndObserver = new MutationObserver(checkForLiveEnd);
+		this.liveEndObserver.observe(document.body, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+		});
+
+		checkForLiveEnd();
+	}
+
+	private stopLiveEndObserver(): void {
+		if (!this.liveEndObserver) {
+			return;
+		}
+		this.liveEndObserver.disconnect();
+		this.liveEndObserver = null;
+		this.liveEndDetected = false;
 	}
 
 	private syncIdentityFromPage(): void {

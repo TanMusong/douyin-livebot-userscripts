@@ -22,7 +22,11 @@ function getPersonality(key: string): PersonalityProfile {
 	return PERSONALITIES[key as PersonalityKey] ?? PERSONALITIES.friendly;
 }
 
-const IDENTITY = '你是直播间中的观众助手。';
+function buildIdentity(streamerName: string): string {
+	const room = streamerName ? `${streamerName}的` : '';
+	return `你是${room}直播间中的观众助手。`;
+}
+
 const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，特殊用户名保留原样，不要围绕用户名延伸话题`;
 const OUTPUT_RULES = `只输出最终回复，不要解释或引号，使用简体中文`;
 
@@ -38,10 +42,11 @@ export function buildAtPrompt(
 	username: string,
 	message: string,
 	personality: string = 'friendly',
+	streamerName: string = '',
 ): AIChatPreset {
 	const p = getPersonality(personality);
 	return {
-		systemPrompt: `${IDENTITY}${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}`,
 		userPrompt: `用户 "${username}" 说：\n${message}`,
 		temperature: 0.95,
 		maxTokens: 80,
@@ -54,15 +59,17 @@ export function buildWelcomePrompt(
 	_level: string,
 	recentReplies?: string[],
 	personality: string = 'friendly',
+	streamerName: string = '',
 ): AIChatPreset {
 	const p = getPersonality(personality);
+	const room = streamerName ? `${streamerName}的` : '';
 	const recentText = recentReplies?.length
 		? `。已发送的消息：${recentReplies.join('、')}，避免重复句式`
 		: '';
 
 	return {
-		systemPrompt: `${IDENTITY}${p.prefix}。欢迎进入直播间的用户，10-30字，用emoji。不提用户类型和消费。${USERNAME_RULES}${recentText}。${OUTPUT_RULES}`,
-		userPrompt: `用户 "${username}" 进入了直播间`,
+		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。欢迎进入${room}直播间的用户，10-30字，用emoji。不提用户类型和消费。${USERNAME_RULES}${recentText}。${OUTPUT_RULES}`,
+		userPrompt: `用户 "${username}" 进入了${room}直播间`,
 		temperature: 1.1,
 		maxTokens: 80,
 		presencePenalty: 1.0,
@@ -73,11 +80,12 @@ export function buildWelcomePrompt(
 export function buildLikePrompt(
 	username: string,
 	personality: string = 'friendly',
+	streamerName: string = '',
 ): AIChatPreset {
 	const p = getPersonality(personality);
 	return {
-		systemPrompt: `${IDENTITY}${p.prefix}。感谢用户点赞，30字以内。${USERNAME_RULES}。${OUTPUT_RULES}`,
-		userPrompt: `用户 "${username}" 进行了点赞`,
+		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。感谢用户点赞，30字以内。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		userPrompt: `用户 "${username}" 在${streamerName ? `${streamerName}的` : ''}直播间进行了点赞`,
 		temperature: 0.9,
 		maxTokens: 50,
 	};
@@ -88,13 +96,15 @@ export function buildGiftPrompt(
 	gift: string,
 	count: number,
 	personality: string = 'friendly',
+	streamerName: string = '',
 ): AIChatPreset {
 	const p = getPersonality(personality);
 	const quantityHint = count > 1 ? `数量${count}个，可强调` : '1个，不要提数量';
+	const room = streamerName ? `${streamerName}的` : '';
 
 	return {
-		systemPrompt: `${IDENTITY}${p.prefix}。感谢用户送礼，30-50字，可带emoji。数量：${quantityHint}。${GIFT_RULES}。${USERNAME_RULES}。${OUTPUT_RULES}`,
-		userPrompt: `用户 "${username}" 送出礼物：${gift}`,
+		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。感谢用户在${room}直播间送礼，30-50字，可带emoji。数量：${quantityHint}。${GIFT_RULES}。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		userPrompt: `用户 "${username}" 在${room}直播间送出礼物：${gift}`,
 		temperature: 0.9,
 		maxTokens: 80,
 	};

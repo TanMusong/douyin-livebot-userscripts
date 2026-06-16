@@ -22,7 +22,7 @@ export class MentionHandler {
 		}
 
 		try {
-			const preset = buildAtPrompt(event.username, event.message, cfg.aiPersonality);
+			const preset = buildAtPrompt(event.username, event.message, cfg.aiPersonality, cfg.streamerName);
 			const reply = await this.aiService.chat(preset, Module.CHAT);
 			await this.chatService.send(reply, Module.CHAT);
 		} catch (error) {

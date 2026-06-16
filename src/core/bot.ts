@@ -20,6 +20,7 @@ import { ensureStreamerConfig, saveConfigKey, subscribeConfig } from '../config/
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
+import { PromptOverlay } from '../ui/prompt-overlay';
 
 export class Bot {
 	private readonly eventBus = new EventBus<BotEvents>();
@@ -236,6 +237,12 @@ export class Bot {
 			log.info(Module.CORE, 'AI权限预热测试通过');
 		} catch (error) {
 			log.warn(Module.CORE, 'AI权限预热测试失败', error);
+			saveConfigKey('enabled', false);
+			const message = error instanceof Error ? error.message : String(error);
+			void PromptOverlay.shared().alert(`AI 连接测试未通过，机器人已暂停。\n\n错误信息：${message}`, {
+				title: 'AI 测试失败',
+				confirmText: '知道了',
+			});
 		}
 	}
 }

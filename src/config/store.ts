@@ -101,7 +101,7 @@ if (!streamerSaved) {
 return withRuntimeEnabled(current);
 }
 
-const merged = { ...defaultConfig, ...current, ...streamerSaved } as IConfig;
+const merged = { ...defaultConfig, ...current, ...streamerSaved, streamerName: current.streamerName } as IConfig;
 return withRuntimeEnabled(merged);
 }
 

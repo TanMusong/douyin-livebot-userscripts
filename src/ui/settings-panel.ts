@@ -2,7 +2,7 @@ import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
-import { deleteStreamerConfig, listStreamerConfigs, loadConfig, loadStreamerConfig, saveConfigPartial, saveStreamerConfig, subscribeConfig } from '../config/store';
+import { deleteStreamerConfig, listStreamerConfigs, loadConfig, saveConfigPartial, subscribeConfig } from '../config/store';
 import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
@@ -116,7 +116,6 @@ export class SettingsPanel extends FloatingPanel {
   private activeCategoryIndex = 0;
   private statusText?: HTMLElement;
   private saveButton?: HTMLButtonElement;
-  private saveForStreamerButton?: HTMLButtonElement;
   private footerBar?: HTMLElement;
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
@@ -217,26 +216,14 @@ export class SettingsPanel extends FloatingPanel {
 
     this.saveButton = document.createElement('button');
     this.saveButton.type = 'button';
-    this.saveButton.textContent = '保存';
+    this.saveButton.textContent = '保存当前主播配置';
     styleActionButton(this.saveButton, 'accent');
     applyStyles(this.saveButton, {
-      minWidth: '96px',
+      minWidth: '136px',
       marginLeft: 'auto',
     });
     this.saveButton.addEventListener('click', () => {
       void this.handleSave();
-    });
-
-    this.saveForStreamerButton = document.createElement('button');
-    this.saveForStreamerButton.type = 'button';
-    this.saveForStreamerButton.textContent = '为当前主播保存';
-    styleActionButton(this.saveForStreamerButton, 'accent');
-    applyStyles(this.saveForStreamerButton, {
-      minWidth: '136px',
-      opacity: '0.55',
-    });
-    this.saveForStreamerButton.addEventListener('click', () => {
-      void this.handleSaveForCurrentStreamer();
     });
 
     configSchema.forEach((cat, idx) => {
@@ -275,7 +262,7 @@ export class SettingsPanel extends FloatingPanel {
       minHeight: '0',
     });
 
-    this.footerBar.append(this.statusText, this.saveForStreamerButton ?? this.saveButton, this.saveButton);
+    this.footerBar.append(this.statusText, this.saveButton);
     contentWrap.append(this.rightContent, this.footerBar);
     container.append(this.leftNav, contentWrap);
 
@@ -306,9 +293,6 @@ export class SettingsPanel extends FloatingPanel {
     const showSave = cat.id !== 'about';
     if (this.saveButton) {
       this.saveButton.style.display = showSave ? 'inline-flex' : 'none';
-    }
-    if (this.saveForStreamerButton) {
-      this.saveForStreamerButton.style.display = showSave ? 'inline-flex' : 'none';
     }
     if (this.statusText) {
       this.statusText.style.display = showSave ? 'block' : 'none';
@@ -689,7 +673,7 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private syncFooterState(): void {
-    if (!this.statusText || !this.saveButton || !this.saveForStreamerButton) {
+    if (!this.statusText || !this.saveButton) {
       return;
     }
 
@@ -698,12 +682,6 @@ export class SettingsPanel extends FloatingPanel {
     this.statusText.style.color = this.isDirty ? uiTheme.warn : uiTheme.textDim;
     this.saveButton.disabled = !this.isDirty;
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
-
-    const streamerName = this.draftConfig.streamerName?.trim();
-    const hasConfig = streamerName ? Boolean(loadStreamerConfig(streamerName)) : false;
-    this.saveForStreamerButton.textContent = hasConfig ? '更新当前主播设置' : '为当前主播保存';
-    this.saveForStreamerButton.disabled = !this.isDirty || !Boolean(streamerName);
-    this.saveForStreamerButton.style.opacity = this.saveForStreamerButton.disabled ? '0.55' : '1';
   }
 
   private async handleSave(): Promise<void> {
@@ -717,29 +695,6 @@ export class SettingsPanel extends FloatingPanel {
     }
 
     saveConfigPartial(this.draftConfig);
-    this.savedConfig = this.cloneConfig(this.draftConfig);
-    this.isDirty = false;
-    this.aiTestState = 'idle';
-    this.aiTestMessage = '未测试';
-    this.syncFooterState();
-    this.refreshActiveCategory();
-  }
-
-  private async handleSaveForCurrentStreamer(): Promise<void> {
-    if (!this.isDirty) {
-      return;
-    }
-
-    const streamerName = this.draftConfig.streamerName?.trim();
-    if (!streamerName) {
-      await this.prompt.alert('当前未识别到直播间主播名称，无法保存主播配置。请进入直播间并等待主播名称加载。', {
-        title: '保存失败',
-        confirmText: '知道了',
-      });
-      return;
-    }
-
-    saveStreamerConfig(streamerName, this.draftConfig);
     this.savedConfig = this.cloneConfig(this.draftConfig);
     this.isDirty = false;
     this.aiTestState = 'idle';

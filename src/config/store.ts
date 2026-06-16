@@ -41,6 +41,8 @@ return;
 const configs = loadStreamerConfigs();
 const configToStore = { ...partial } as Partial<IConfig>;
 delete (configToStore as Partial<IConfig>).enabled;
+delete (configToStore as Partial<IConfig>).robotName;
+delete (configToStore as Partial<IConfig>).streamerName;
 configs[normalized] = configToStore;
 saveStreamerConfigs(configs);
 }
@@ -80,9 +82,14 @@ if (!streamerName) {
 return withRuntimeEnabled({ ...current, enabled });
 }
 
-const streamerSaved = loadStreamerConfig(streamerName);
+let streamerSaved = loadStreamerConfig(streamerName);
 if (!streamerSaved) {
-return withRuntimeEnabled({ ...current, enabled });
+const defaultStreamerConfig: Partial<IConfig> = { ...defaultConfig };
+delete (defaultStreamerConfig as Partial<IConfig>).enabled;
+delete (defaultStreamerConfig as Partial<IConfig>).robotName;
+delete (defaultStreamerConfig as Partial<IConfig>).streamerName;
+saveStreamerConfig(streamerName, defaultStreamerConfig);
+streamerSaved = defaultStreamerConfig;
 }
 
 const merged = { ...defaultConfig, ...current, ...streamerSaved, enabled } as IConfig;
@@ -94,13 +101,24 @@ if (Object.prototype.hasOwnProperty.call(partial, 'enabled')) {
 runtimeEnabled = Boolean(partial.enabled);
 }
 const current = loadConfig();
+const streamerName = normalizeStreamerName(current.streamerName);
+
+if (streamerName) {
+const streamerPartial: Partial<IConfig> = { ...partial };
+delete (streamerPartial as Partial<IConfig>).enabled;
+delete (streamerPartial as Partial<IConfig>).robotName;
+delete (streamerPartial as Partial<IConfig>).streamerName;
+saveStreamerConfig(streamerName, streamerPartial);
+} else {
 const persisted: Partial<IConfig> = { ...partial };
 delete (persisted as Partial<IConfig>).enabled;
 const merged = { ...current, ...persisted, enabled: runtimeEnabled } as IConfig;
 const toStore = { ...merged } as Partial<IConfig>;
 delete toStore.enabled;
 GM_setValue(STORAGE_KEY, toStore);
-notifySubscribers(merged);
+}
+
+notifySubscribers(loadConfig());
 }
 
 export function saveConfigKey<K extends keyof IConfig>(key: K, value: IConfig[K]): void {

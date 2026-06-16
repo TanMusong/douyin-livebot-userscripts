@@ -60,6 +60,22 @@ delete configs[normalized];
 saveStreamerConfigs(configs);
 }
 
+export function ensureStreamerConfig(streamerName: string): void {
+const normalized = normalizeStreamerName(streamerName);
+if (!normalized) {
+return;
+}
+const existing = loadStreamerConfig(normalized);
+if (existing) {
+return;
+}
+const defaultStreamerConfig: Partial<IConfig> = { ...defaultConfig };
+delete (defaultStreamerConfig as Partial<IConfig>).enabled;
+delete (defaultStreamerConfig as Partial<IConfig>).robotName;
+delete (defaultStreamerConfig as Partial<IConfig>).streamerName;
+saveStreamerConfig(normalized, defaultStreamerConfig);
+}
+
 export function listStreamerConfigs(): Array<{ streamerName: string; config: Partial<IConfig> }> {
 return Object.entries(loadStreamerConfigs()).map(([streamerName, config]) => ({
 streamerName,
@@ -82,14 +98,9 @@ if (!streamerName) {
 return withRuntimeEnabled({ ...current, enabled });
 }
 
-let streamerSaved = loadStreamerConfig(streamerName);
+const streamerSaved = loadStreamerConfig(streamerName);
 if (!streamerSaved) {
-const defaultStreamerConfig: Partial<IConfig> = { ...defaultConfig };
-delete (defaultStreamerConfig as Partial<IConfig>).enabled;
-delete (defaultStreamerConfig as Partial<IConfig>).robotName;
-delete (defaultStreamerConfig as Partial<IConfig>).streamerName;
-saveStreamerConfig(streamerName, defaultStreamerConfig);
-streamerSaved = defaultStreamerConfig;
+return withRuntimeEnabled({ ...current, enabled });
 }
 
 const merged = { ...defaultConfig, ...current, ...streamerSaved, enabled } as IConfig;

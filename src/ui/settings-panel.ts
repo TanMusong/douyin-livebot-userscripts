@@ -2,7 +2,7 @@ import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
-import { deleteStreamerConfig, listStreamerConfigs, loadConfig, saveConfigPartial, subscribeConfig } from '../config/store';
+import { deleteStreamerConfig, listStreamerConfigs, loadConfig, saveConfigPartial, saveStreamerConfig, subscribeConfig } from '../config/store';
 import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
@@ -290,7 +290,7 @@ export class SettingsPanel extends FloatingPanel {
     const cat = configSchema[index];
     this.rightContent.innerHTML = '';
 
-    const showSave = cat.id !== 'about';
+    const showSave = cat.id !== 'about' && cat.id !== 'streamer-configs';
     if (this.saveButton) {
       this.saveButton.style.display = showSave ? 'inline-flex' : 'none';
     }
@@ -962,7 +962,63 @@ export class SettingsPanel extends FloatingPanel {
       gap: '10px',
     });
 
-    if (!list.length) {
+    const hasSavedForCurrent = currentStreamer && list.some((item) => item.streamerName === currentStreamer);
+
+    if (currentStreamer && !hasSavedForCurrent) {
+      const fakeRow = document.createElement('div');
+      applyStyles(fakeRow, {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+        padding: '10px',
+        border: `1px solid ${uiTheme.borderMuted}`,
+        borderRadius: '10px',
+        background: 'rgba(30, 80, 180, 0.12)',
+      });
+
+      const fakeLeft = document.createElement('div');
+      fakeLeft.style.minWidth = '0';
+      const fakeTitleRow = document.createElement('div');
+      fakeTitleRow.style.display = 'flex';
+      fakeTitleRow.style.alignItems = 'center';
+      fakeTitleRow.style.gap = '8px';
+
+      const fakeTitle = document.createElement('div');
+      fakeTitle.textContent = currentStreamer;
+      applyStyles(fakeTitle, {
+        color: uiTheme.text,
+        fontSize: '13px',
+        fontWeight: '600',
+      });
+      fakeTitleRow.appendChild(fakeTitle);
+
+      const activeBadge = document.createElement('span');
+      activeBadge.textContent = '生效中';
+      applyStyles(activeBadge, {
+        padding: '2px 8px',
+        borderRadius: '999px',
+        background: uiTheme.positive,
+        color: '#061616',
+        fontSize: '11px',
+        fontWeight: '600',
+        whiteSpace: 'nowrap',
+      });
+      fakeTitleRow.appendChild(activeBadge);
+
+      const fakeDetail = document.createElement('div');
+      fakeDetail.textContent = '未保存配置，使用默认设置';
+      applyStyles(fakeDetail, {
+        color: uiTheme.textDim,
+        fontSize: '11px',
+        marginTop: '4px',
+      });
+      fakeLeft.append(fakeTitleRow, fakeDetail);
+      fakeRow.appendChild(fakeLeft);
+      container.appendChild(fakeRow);
+    }
+
+    if (!list.length && !(currentStreamer && !hasSavedForCurrent)) {
       const hint = document.createElement('div');
       hint.textContent = '目前尚未保存任何主播绑定配置。';
       applyStyles(hint, {
@@ -974,7 +1030,7 @@ export class SettingsPanel extends FloatingPanel {
     }
 
     list.forEach(({ streamerName, config }) => {
-      const isActive = currentStreamer && streamerName === currentStreamer;
+      const isActive = Boolean(currentStreamer && streamerName === currentStreamer);
       const row = document.createElement('div');
       applyStyles(row, {
         display: 'flex',
@@ -1027,28 +1083,87 @@ export class SettingsPanel extends FloatingPanel {
       });
       left.append(titleRow, detail);
 
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.textContent = '删除';
-      styleActionButton(removeBtn);
-      removeBtn.addEventListener('click', async () => {
-        const confirmed = await this.prompt.confirm(`确认删除主播配置「${streamerName}」？`, {
-          title: '删除配置',
-          confirmText: '删除',
-          cancelText: '取消',
-        });
-        if (!confirmed) {
-          return;
-        }
-        deleteStreamerConfig(streamerName);
-        this.refreshActiveCategory();
+      const actions = document.createElement('div');
+      applyStyles(actions, {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        flexShrink: '0',
       });
 
-      row.append(left, removeBtn);
+      if (isActive) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.textContent = '删除';
+        styleActionButton(removeBtn);
+        removeBtn.disabled = true;
+        removeBtn.style.opacity = '0.35';
+        removeBtn.style.cursor = 'not-allowed';
+        actions.appendChild(removeBtn);
+      } else {
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.textContent = '应用到当前主播';
+        styleActionButton(applyBtn, 'accent');
+        applyBtn.addEventListener('click', () => {
+          void this.handleApplyStreamerConfig(streamerName, config);
+        });
+        actions.appendChild(applyBtn);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.textContent = '删除';
+        styleActionButton(removeBtn);
+        removeBtn.addEventListener('click', async () => {
+          const confirmed = await this.prompt.confirm(`确认删除主播配置「${streamerName}」？`, {
+            title: '删除配置',
+            confirmText: '删除',
+            cancelText: '取消',
+          });
+          if (!confirmed) {
+            return;
+          }
+          deleteStreamerConfig(streamerName);
+          this.refreshActiveCategory();
+        });
+        actions.appendChild(removeBtn);
+      }
+
+      row.append(left, actions);
       container.appendChild(row);
     });
 
     return container;
+  }
+
+  private async handleApplyStreamerConfig(targetStreamer: string, sourceConfig: Partial<IConfig>): Promise<void> {
+    const currentStreamer = this.draftConfig.streamerName?.trim();
+    const isCurrent = Boolean(currentStreamer && targetStreamer === currentStreamer);
+
+    const confirmed = await this.prompt.confirm(
+      isCurrent
+        ? `确认使用「${targetStreamer}」的配置覆盖当前生效配置？`
+        : `确认将「${targetStreamer}」的配置应用到当前主播「${currentStreamer ?? '未知'}」？`,
+      {
+        title: '应用配置',
+        confirmText: '确认应用',
+        cancelText: '取消',
+      },
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    const targetName = currentStreamer ?? targetStreamer;
+    saveStreamerConfig(targetName, sourceConfig);
+    const refreshed = loadConfig();
+    this.savedConfig = this.cloneConfig(refreshed);
+    this.draftConfig = this.cloneConfig(refreshed);
+    this.isDirty = false;
+    this.aiTestState = 'idle';
+    this.aiTestMessage = '未测试';
+    this.refreshActiveCategory();
+    this.syncFooterState();
   }
 
   private createProviderRecommendCard(): HTMLElement {

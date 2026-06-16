@@ -16,7 +16,7 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { saveConfigKey, subscribeConfig } from '../config/store';
+import { ensureStreamerConfig, saveConfigKey, subscribeConfig } from '../config/store';
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
@@ -109,6 +109,12 @@ export class Bot {
 		if (!this.isStarted) {
 			this.start();
 		}
+
+		const streamerName = cfg.streamerName?.trim();
+		if (streamerName) {
+			ensureStreamerConfig(streamerName);
+		}
+
 		void this.tryAiPermissionWarmup(cfg);
 
 		this.syncModuleObservers(cfg);

@@ -64,7 +64,6 @@ const SECTION_ICONS: Record<string, IconName> = {
 };
 
 const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
-  enabled: 'toggle',
   robotName: 'bot',
   streamerName: 'bot',
   welcomeMessage: 'chat',
@@ -116,6 +115,7 @@ export class SettingsPanel extends FloatingPanel {
   private activeCategoryIndex = 0;
   private statusText?: HTMLElement;
   private saveButton?: HTMLButtonElement;
+  private botToggleButton?: HTMLButtonElement;
   private footerBar?: HTMLElement;
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
@@ -226,6 +226,16 @@ export class SettingsPanel extends FloatingPanel {
       void this.handleSave();
     });
 
+    this.botToggleButton = document.createElement('button');
+    this.botToggleButton.type = 'button';
+    styleActionButton(this.botToggleButton, 'accent');
+    applyStyles(this.botToggleButton, {
+      minWidth: '120px',
+    });
+    this.botToggleButton.addEventListener('click', () => {
+      void this.handleBotToggle();
+    });
+
     configSchema.forEach((cat, idx) => {
       const navItem = document.createElement('button');
       navItem.type = 'button';
@@ -262,7 +272,7 @@ export class SettingsPanel extends FloatingPanel {
       minHeight: '0',
     });
 
-    this.footerBar.append(this.statusText, this.saveButton);
+    this.footerBar.append(this.statusText, this.saveButton, this.botToggleButton);
     contentWrap.append(this.rightContent, this.footerBar);
     container.append(this.leftNav, contentWrap);
 
@@ -297,8 +307,11 @@ export class SettingsPanel extends FloatingPanel {
     if (this.statusText) {
       this.statusText.style.display = showSave ? 'block' : 'none';
     }
+    if (this.botToggleButton) {
+      this.botToggleButton.style.display = 'inline-flex';
+    }
     if (this.footerBar) {
-      this.footerBar.style.display = showSave ? 'flex' : 'none';
+      this.footerBar.style.display = 'flex';
     }
 
     if (cat.id === 'about') {
@@ -673,7 +686,7 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private syncFooterState(): void {
-    if (!this.statusText || !this.saveButton) {
+    if (!this.statusText || !this.saveButton || !this.botToggleButton) {
       return;
     }
 
@@ -682,6 +695,13 @@ export class SettingsPanel extends FloatingPanel {
     this.statusText.style.color = this.isDirty ? uiTheme.warn : uiTheme.textDim;
     this.saveButton.disabled = !this.isDirty;
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
+
+    const isEnabled = this.draftConfig.enabled;
+    this.botToggleButton.textContent = isEnabled ? '暂停机器人' : '启动机器人';
+    this.botToggleButton.style.background = isEnabled
+      ? 'linear-gradient(145deg, rgba(255,94,94,0.28), rgba(200,60,60,0.16))'
+      : 'linear-gradient(145deg, rgba(50,213,127,0.28), rgba(30,170,90,0.16))';
+    this.botToggleButton.style.borderColor = isEnabled ? uiTheme.danger : uiTheme.positive;
   }
 
   private async handleSave(): Promise<void> {
@@ -699,6 +719,46 @@ export class SettingsPanel extends FloatingPanel {
     this.isDirty = false;
     this.aiTestState = 'idle';
     this.aiTestMessage = '未测试';
+    this.syncFooterState();
+    this.refreshActiveCategory();
+  }
+
+  private async handleBotToggle(): Promise<void> {
+    const isEnabled = this.draftConfig.enabled;
+
+    if (!this.isDirty) {
+      saveConfigPartial({ enabled: !isEnabled });
+      return;
+    }
+
+    const result = await this.prompt.confirm(
+      '当前有未保存的配置修改，请选择操作：',
+      {
+        title: '切换机器人状态',
+        confirmText: '保存修改',
+        cancelText: '丢弃修改',
+      },
+    );
+
+    if (result) {
+      if (!(await this.canSaveCurrentDraft())) {
+        this.syncFooterState();
+        return;
+      }
+      saveConfigPartial(this.draftConfig);
+      this.savedConfig = this.cloneConfig(this.draftConfig);
+      this.isDirty = false;
+      this.aiTestState = 'idle';
+      this.aiTestMessage = '未测试';
+      saveConfigPartial({ enabled: !isEnabled });
+    } else {
+      this.draftConfig = this.cloneConfig(this.savedConfig);
+      this.isDirty = false;
+      this.aiTestState = 'idle';
+      this.aiTestMessage = '未测试';
+      saveConfigPartial({ enabled: !isEnabled });
+    }
+
     this.syncFooterState();
     this.refreshActiveCategory();
   }

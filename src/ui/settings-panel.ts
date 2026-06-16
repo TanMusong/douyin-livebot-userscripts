@@ -726,6 +726,14 @@ export class SettingsPanel extends FloatingPanel {
   private async handleBotToggle(): Promise<void> {
     const isEnabled = this.draftConfig.enabled;
 
+    if (!isEnabled && this.isLiveEnded()) {
+      await this.prompt.alert('直播已结束，无法启动机器人。', {
+        title: '直播已结束',
+        confirmText: '知道了',
+      });
+      return;
+    }
+
     if (!this.isDirty) {
       saveConfigPartial({ enabled: !isEnabled });
       return;
@@ -761,6 +769,10 @@ export class SettingsPanel extends FloatingPanel {
 
     this.syncFooterState();
     this.refreshActiveCategory();
+  }
+
+  private isLiveEnded(): boolean {
+    return (document.body.textContent ?? '').includes('直播已结束');
   }
 
   private handleCancel(): void {

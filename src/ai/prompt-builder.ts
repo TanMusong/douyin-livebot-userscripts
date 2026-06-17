@@ -43,10 +43,14 @@ export function buildAtPrompt(
 	message: string,
 	personality: string = 'friendly',
 	streamerName: string = '',
+	context?: string,
 ): AIChatPreset {
 	const p = getPersonality(personality);
+	const contextText = context
+		? `\n该用户的历史对话：\n${context}\n根据上下文进行连贯回复。`
+		: '';
 	return {
-		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}`,
+		systemPrompt: `${buildIdentity(streamerName)}${p.prefix}。50字以内，以@用户名开头。${USERNAME_RULES}。${OUTPUT_RULES}${contextText}`,
 		userPrompt: `用户 "${username}" 说：\n${message}`,
 		temperature: 0.95,
 		maxTokens: 80,

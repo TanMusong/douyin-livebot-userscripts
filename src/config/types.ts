@@ -17,6 +17,7 @@ export interface IConfig {
 	thankLikeMessageCooldown: number;
 	likeEmojiPool: string;
 	mentionReply: boolean;
+	mentionContext: boolean;
 	thankGiftMessage: boolean;
 	thankGiftMessageCooldown: number;
 	welcomeEmojiPool: string;

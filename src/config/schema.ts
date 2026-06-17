@@ -242,6 +242,13 @@ export const configSchema: CategorySchema[] = [
 						label: '启用 @ 回复',
 						visibleWhen: { key: 'aiEnabled', equals: true },
 					},
+					{
+						key: 'mentionContext',
+						type: 'boolean',
+						label: '启用上下文',
+						description: '保存用户对话上下文用于回复',
+						visibleWhen: { key: 'aiEnabled', equals: true },
+					},
 				],
 			},
 		],

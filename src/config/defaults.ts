@@ -24,6 +24,7 @@ export const config: IConfig = {
 	thankLikeMessage: false,
 	likeEmojiPool: '❤️💕😍🥰💖🌸💐🎁',
 	mentionReply: false,
+	mentionContext: false,
 	thankGiftMessage: false,
 	welcomeEmojiPool: '👋😊🙂🌟✨💫🎉🎊',
 	highLevelWelcomeEmojiPool: '🌟✨💫⭐👑💎',

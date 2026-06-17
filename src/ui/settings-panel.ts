@@ -570,31 +570,93 @@ export class SettingsPanel extends FloatingPanel {
 
       controlWrap.append(slider, numInput);
     } else if (field.type === 'select') {
-      const select = document.createElement('select');
-      select.style.height = '32px';
-      select.style.padding = '0 10px';
-      select.style.border = `1px solid ${uiTheme.borderMuted}`;
-      select.style.borderRadius = '10px';
-      select.style.background = 'rgba(12, 19, 38, 0.72)';
-      select.style.color = uiTheme.text;
-      select.style.outline = 'none';
-      select.style.fontSize = '12px';
-      select.style.cursor = 'pointer';
-      select.style.minWidth = '140px';
-
-      for (const opt of field.options ?? []) {
-        const option = document.createElement('option');
-        option.value = opt.value;
-        option.textContent = opt.label;
-        select.appendChild(option);
-      }
-
-      select.value = String(current ?? '');
-      select.addEventListener('change', () => {
-        this.setFieldValue(field, select.value);
+      const wrapper = document.createElement('div');
+      applyStyles(wrapper, {
+        position: 'relative',
+        minWidth: '140px',
       });
 
-      controlWrap.appendChild(select);
+      const selectedLabel = document.createElement('span');
+      const options = field.options ?? [];
+      const currentOpt = options.find((o) => o.value === String(current ?? ''));
+      selectedLabel.textContent = currentOpt?.label ?? options[0]?.label ?? '';
+
+      const arrow = document.createElement('span');
+      arrow.textContent = '▾';
+      arrow.style.color = uiTheme.textDim;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      applyStyles(btn, {
+        width: '100%',
+        height: '36px',
+        border: `1px solid ${uiTheme.borderMuted}`,
+        borderRadius: '10px',
+        background: 'rgba(12, 19, 38, 0.78)',
+        color: uiTheme.text,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        padding: '0 10px',
+        cursor: 'pointer',
+        fontSize: '12px',
+        boxSizing: 'border-box',
+      });
+      btn.append(selectedLabel, arrow);
+
+      const menu = document.createElement('div');
+      applyStyles(menu, {
+        position: 'absolute',
+        top: '40px',
+        left: '0',
+        right: '0',
+        border: `1px solid ${uiTheme.border}`,
+        borderRadius: '10px',
+        background: 'rgba(14, 21, 43, 0.94)',
+        boxShadow: '0 10px 28px rgba(0,0,0,0.36)',
+        padding: '4px',
+        display: 'none',
+        zIndex: '30',
+      });
+
+      for (const opt of options) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.textContent = opt.label;
+        applyStyles(item, {
+          width: '100%',
+          height: '30px',
+          border: 'none',
+          borderRadius: '8px',
+          background: 'transparent',
+          color: uiTheme.textMuted,
+          textAlign: 'left',
+          padding: '0 8px',
+          cursor: 'pointer',
+          fontSize: '12px',
+        });
+        item.addEventListener('click', () => {
+          selectedLabel.textContent = opt.label;
+          menu.style.display = 'none';
+          this.setFieldValue(field, opt.value);
+        });
+        menu.appendChild(item);
+      }
+
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!wrapper.contains(event.target as Node)) {
+          menu.style.display = 'none';
+        }
+      });
+
+      wrapper.append(btn, menu);
+      controlWrap.appendChild(wrapper);
     }
 
     container.append(label, controlWrap);

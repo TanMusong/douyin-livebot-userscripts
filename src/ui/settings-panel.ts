@@ -1168,12 +1168,32 @@ export class SettingsPanel extends FloatingPanel {
       fakeTitleRow.appendChild(activeBadge);
 
       const fakeDetail = document.createElement('div');
-      fakeDetail.textContent = '未保存配置，使用默认设置';
-      applyStyles(fakeDetail, {
-        color: uiTheme.textDim,
-        fontSize: '11px',
-        marginTop: '4px',
-      });
+      const fakeRoomUrl = this.draftConfig.roomUrl;
+      if (fakeRoomUrl) {
+        const fakeRoomId = fakeRoomUrl.replace('https://live.douyin.com/', '');
+        const fakeLink = document.createElement('a');
+        fakeLink.textContent = `直播间 #${fakeRoomId}`;
+        fakeLink.href = fakeRoomUrl;
+        fakeLink.target = '_blank';
+        fakeLink.rel = 'noreferrer';
+        applyStyles(fakeLink, {
+          color: uiTheme.info,
+          fontSize: '11px',
+          marginTop: '4px',
+          textDecoration: 'none',
+          cursor: 'pointer',
+        });
+        fakeLink.addEventListener('mouseenter', () => { fakeLink.style.textDecoration = 'underline'; });
+        fakeLink.addEventListener('mouseleave', () => { fakeLink.style.textDecoration = 'none'; });
+        fakeDetail.append(fakeLink);
+      } else {
+        fakeDetail.textContent = '未绑定直播间';
+        applyStyles(fakeDetail, {
+          color: uiTheme.textDim,
+          fontSize: '11px',
+          marginTop: '4px',
+        });
+      }
       fakeLeft.append(fakeTitleRow, fakeDetail);
       fakeRow.appendChild(fakeLeft);
       container.appendChild(fakeRow);

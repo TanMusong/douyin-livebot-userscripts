@@ -1154,18 +1154,24 @@ export class SettingsPanel extends FloatingPanel {
       });
       fakeTitleRow.appendChild(fakeTitle);
 
-      const activeBadge = document.createElement('span');
-      activeBadge.textContent = '生效中';
-      applyStyles(activeBadge, {
-        padding: '2px 8px',
-        borderRadius: '999px',
+      const activeDot = document.createElement('span');
+      applyStyles(activeDot, {
+        width: '10px',
+        height: '10px',
+        borderRadius: '50%',
         background: uiTheme.positive,
-        color: '#061616',
+        boxShadow: `0 0 6px ${uiTheme.positive}`,
+        flexShrink: '0',
+      });
+      const activeLabel = document.createElement('span');
+      activeLabel.textContent = '生效中';
+      applyStyles(activeLabel, {
+        color: uiTheme.positive,
         fontSize: '11px',
         fontWeight: '600',
         whiteSpace: 'nowrap',
       });
-      fakeTitleRow.appendChild(activeBadge);
+      fakeTitleRow.append(activeDot, activeLabel);
 
       const fakeDetail = document.createElement('div');
       const fakeRoomUrl = this.draftConfig.roomUrl;
@@ -1241,18 +1247,24 @@ export class SettingsPanel extends FloatingPanel {
       titleRow.appendChild(title);
 
       if (isActive) {
-        const badge = document.createElement('span');
-        badge.textContent = '生效中';
-        applyStyles(badge, {
-          padding: '2px 8px',
-          borderRadius: '999px',
+        const activeDot = document.createElement('span');
+        applyStyles(activeDot, {
+          width: '10px',
+          height: '10px',
+          borderRadius: '50%',
           background: uiTheme.positive,
-          color: '#061616',
+          boxShadow: `0 0 6px ${uiTheme.positive}`,
+          flexShrink: '0',
+        });
+        const activeLabel = document.createElement('span');
+        activeLabel.textContent = '生效中';
+        applyStyles(activeLabel, {
+          color: uiTheme.positive,
           fontSize: '11px',
           fontWeight: '600',
           whiteSpace: 'nowrap',
         });
-        titleRow.appendChild(badge);
+        titleRow.append(activeDot, activeLabel);
       }
 
       const detail = document.createElement('div');

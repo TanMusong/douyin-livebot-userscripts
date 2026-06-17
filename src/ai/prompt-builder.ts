@@ -30,13 +30,7 @@ function buildIdentity(streamerName: string): string {
 const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，特殊用户名保留原样，不要围绕用户名延伸话题`;
 const OUTPUT_RULES = `只输出最终回复，不要解释或引号，使用简体中文`;
 
-const GIFT_RULES = [
-	'不要代表主播发言',
-	'不要承诺主播会看到',
-	'不要提及主播会加油、努力、开心、继续直播等内容',
-	'不要描述主播的行为或心理活动',
-	'只表达感谢和欢迎互动',
-].join('；');
+const GIFT_RULES = '不要代表主播发言，只表达感谢和欢迎互动';
 
 export function buildAtPrompt(
 	username: string,
@@ -103,7 +97,9 @@ export function buildGiftPrompt(
 	streamerName: string = '',
 ): AIChatPreset {
 	const p = getPersonality(personality);
-	const quantityHint = count > 1 ? `数量${count}个，可强调` : '1个，不要提数量';
+	// const quantityHint = count > 1 ? `数量${count}个，可强调` : '1个，不要提数量';
+	const quantityHint = `数量${count}个，不要提数量`;
+
 	const room = streamerName ? `${streamerName}的` : '';
 
 	return {

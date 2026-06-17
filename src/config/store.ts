@@ -117,7 +117,9 @@ const streamerPartial: Partial<IConfig> = { ...partial };
 delete (streamerPartial as Partial<IConfig>).enabled;
 delete (streamerPartial as Partial<IConfig>).robotName;
 delete (streamerPartial as Partial<IConfig>).streamerName;
+if (Object.keys(streamerPartial).length > 0) {
 saveStreamerConfig(streamerName, streamerPartial);
+}
 } else {
 const persisted: Partial<IConfig> = { ...partial };
 delete (persisted as Partial<IConfig>).enabled;

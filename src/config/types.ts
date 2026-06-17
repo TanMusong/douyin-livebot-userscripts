@@ -8,6 +8,7 @@ export interface IConfig {
 	aiApiUrl: string;
 	aiApiKey: string;
 	aiPersonality: string;
+	roomUrl: string;
 	nonAiReplies: NonAiReplyConfig;
 	welcomeMessage: boolean;
 	welcomeMessageCooldown: number;

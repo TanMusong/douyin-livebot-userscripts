@@ -1236,12 +1236,32 @@ export class SettingsPanel extends FloatingPanel {
       }
 
       const detail = document.createElement('div');
-      detail.textContent = `AI: ${config.aiEnabled ? '已启用' : '关闭'} · 欢迎: ${config.welcomeMessage ? '开' : '关'} · 点赞: ${config.thankLikeMessage ? '开' : '关'} · 礼物: ${config.thankGiftMessage ? '开' : '关'}`;
-      applyStyles(detail, {
-        color: uiTheme.textDim,
-        fontSize: '11px',
-        marginTop: '4px',
-      });
+      const roomUrl = (config as Record<string, unknown>).roomUrl as string | undefined;
+      if (roomUrl) {
+        const roomId = roomUrl.replace('https://live.douyin.com/', '');
+        const link = document.createElement('a');
+        link.textContent = `直播间 #${roomId}`;
+        link.href = roomUrl;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        applyStyles(link, {
+          color: uiTheme.info,
+          fontSize: '11px',
+          marginTop: '4px',
+          textDecoration: 'none',
+          cursor: 'pointer',
+        });
+        link.addEventListener('mouseenter', () => { link.style.textDecoration = 'underline'; });
+        link.addEventListener('mouseleave', () => { link.style.textDecoration = 'none'; });
+        detail.append(link);
+      } else {
+        detail.textContent = '未绑定直播间';
+        applyStyles(detail, {
+          color: uiTheme.textDim,
+          fontSize: '11px',
+          marginTop: '4px',
+        });
+      }
       left.append(titleRow, detail);
 
       const actions = document.createElement('div');

@@ -12,6 +12,7 @@ export const config: IConfig = {
 	aiApiUrl: env.VITE_LIVEBOT_AI_API_URL ?? '',
 	aiApiKey: env.VITE_LIVEBOT_AI_API_KEY ?? '',
 	aiPersonality: 'friendly',
+	roomUrl: '',
 	nonAiReplies: {
 		welcome: '欢迎 {username} 进入直播间{emoji}',
 		highLevelWelcome: '欢迎 {username} 进入直播间{emoji}',

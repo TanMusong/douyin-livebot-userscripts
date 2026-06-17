@@ -16,7 +16,7 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { ensureStreamerConfig, saveConfigKey, subscribeConfig } from '../config/store';
+import { ensureStreamerConfig, saveConfigKey, saveStreamerConfig, subscribeConfig } from '../config/store';
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
@@ -116,6 +116,10 @@ export class Bot {
 		const streamerName = cfg.streamerName?.trim();
 		if (streamerName) {
 			ensureStreamerConfig(streamerName);
+			const roomUrl = `https://live.douyin.com/${location.pathname.replace(/^\/+/, '')}`;
+			if (roomUrl !== 'https://live.douyin.com/') {
+				saveStreamerConfig(streamerName, { roomUrl });
+			}
 		}
 
 		void this.tryAiPermissionWarmup(cfg);
@@ -255,6 +259,10 @@ export class Bot {
 			saveConfigKey('robotName', identity.robotName);
 		}
 		saveConfigKey('streamerName', identity.streamerName ?? '');
+		const roomId = location.pathname.replace(/^\/+/, '');
+		if (roomId) {
+			saveConfigKey('roomUrl', `https://live.douyin.com/${roomId}`);
+		}
 	}
 
 	private async syncStreamerNameAsync(): Promise<void> {

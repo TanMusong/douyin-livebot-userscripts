@@ -30,7 +30,7 @@ function buildIdentity(streamerName: string): string {
 const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，特殊用户名保留原样，不要围绕用户名延伸话题`;
 const OUTPUT_RULES = `只输出最终回复，不要解释或引号，使用简体中文`;
 
-const GIFT_RULES = '不要代表主播发言，只表达感谢和欢迎互动';
+const GIFT_RULES = '不要代表主播发言，不要使用欢迎相关措辞，只表达感谢';
 
 export function buildAtPrompt(
 	username: string,

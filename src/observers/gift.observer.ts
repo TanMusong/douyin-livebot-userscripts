@@ -38,8 +38,6 @@ export class GiftObserver extends BaseObserver {
           continue;
         }
 
-        log.trace(Module.GIFT, `尝试解析礼物事件，节点内容：${card.outerHTML}`);
-
         const event = parseGiftEvent(card)
 
         if (!event) {

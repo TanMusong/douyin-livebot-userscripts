@@ -1334,9 +1334,9 @@ export class SettingsPanel extends FloatingPanel {
       this.createPlanRow(true, '感谢礼物消息') +
       this.createPlanRow(true, '机器人聊天') +
       this.createPlanRow(true, 'AI 模型接入') +
-      this.createPlanRow(false, '轮播消息') +
-      this.createPlanRow(false, 'AI 性格统一') +
-      this.createPlanRow(false, '主播信息适配');
+      this.createPlanRow(true, 'AI 性格统一') +
+      this.createPlanRow(true, '主播信息适配') +
+      this.createPlanRow(false, '轮播消息');
 
     wrap.append(intro, plan);
     return wrap;

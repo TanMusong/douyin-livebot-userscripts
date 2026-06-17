@@ -1154,25 +1154,6 @@ export class SettingsPanel extends FloatingPanel {
       });
       fakeTitleRow.appendChild(fakeTitle);
 
-      const activeDot = document.createElement('span');
-      applyStyles(activeDot, {
-        width: '10px',
-        height: '10px',
-        borderRadius: '50%',
-        background: uiTheme.positive,
-        boxShadow: `0 0 6px ${uiTheme.positive}`,
-        flexShrink: '0',
-      });
-      const activeLabel = document.createElement('span');
-      activeLabel.textContent = '生效中';
-      applyStyles(activeLabel, {
-        color: uiTheme.positive,
-        fontSize: '11px',
-        fontWeight: '600',
-        whiteSpace: 'nowrap',
-      });
-      fakeTitleRow.append(activeDot, activeLabel);
-
       const fakeDetail = document.createElement('div');
       const fakeRoomUrl = this.draftConfig.roomUrl;
       if (fakeRoomUrl) {
@@ -1202,6 +1183,7 @@ export class SettingsPanel extends FloatingPanel {
       }
       fakeLeft.append(fakeTitleRow, fakeDetail);
       fakeRow.appendChild(fakeLeft);
+      fakeRow.appendChild(this.createActiveIndicator());
       container.appendChild(fakeRow);
     }
 
@@ -1216,7 +1198,14 @@ export class SettingsPanel extends FloatingPanel {
       return container;
     }
 
-    list.forEach(({ streamerName, config }) => {
+    const sorted = [...list].sort((a, b) => {
+      const aActive = Boolean(currentStreamer && a.streamerName === currentStreamer);
+      const bActive = Boolean(currentStreamer && b.streamerName === currentStreamer);
+      if (aActive !== bActive) return aActive ? -1 : 1;
+      return a.streamerName.localeCompare(b.streamerName);
+    });
+
+    sorted.forEach(({ streamerName, config }) => {
       const isActive = Boolean(currentStreamer && streamerName === currentStreamer);
       const row = document.createElement('div');
       applyStyles(row, {
@@ -1245,27 +1234,6 @@ export class SettingsPanel extends FloatingPanel {
         fontWeight: '600',
       });
       titleRow.appendChild(title);
-
-      if (isActive) {
-        const activeDot = document.createElement('span');
-        applyStyles(activeDot, {
-          width: '10px',
-          height: '10px',
-          borderRadius: '50%',
-          background: uiTheme.positive,
-          boxShadow: `0 0 6px ${uiTheme.positive}`,
-          flexShrink: '0',
-        });
-        const activeLabel = document.createElement('span');
-        activeLabel.textContent = '生效中';
-        applyStyles(activeLabel, {
-          color: uiTheme.positive,
-          fontSize: '11px',
-          fontWeight: '600',
-          whiteSpace: 'nowrap',
-        });
-        titleRow.append(activeDot, activeLabel);
-      }
 
       const detail = document.createElement('div');
       const roomUrl = (config as Record<string, unknown>).roomUrl as string | undefined;
@@ -1305,6 +1273,8 @@ export class SettingsPanel extends FloatingPanel {
       });
 
       if (isActive) {
+        actions.appendChild(this.createActiveIndicator());
+
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.textContent = '删除';
@@ -1347,6 +1317,34 @@ export class SettingsPanel extends FloatingPanel {
     });
 
     return container;
+  }
+
+  private createActiveIndicator(): HTMLElement {
+    const wrapper = document.createElement('div');
+    applyStyles(wrapper, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '5px',
+      flexShrink: '0',
+    });
+    const dot = document.createElement('span');
+    applyStyles(dot, {
+      width: '10px',
+      height: '10px',
+      borderRadius: '50%',
+      background: uiTheme.positive,
+      boxShadow: `0 0 6px ${uiTheme.positive}`,
+    });
+    const label = document.createElement('span');
+    label.textContent = '生效中';
+    applyStyles(label, {
+      color: uiTheme.positive,
+      fontSize: '11px',
+      fontWeight: '600',
+      whiteSpace: 'nowrap',
+    });
+    wrapper.append(dot, label);
+    return wrapper;
   }
 
   private async handleApplyStreamerConfig(targetStreamer: string, sourceConfig: Partial<IConfig>): Promise<void> {

@@ -27,10 +27,10 @@ function buildIdentity(streamerName: string): string {
 	return `你是${room}直播间中的观众助手。`;
 }
 
-const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，特殊用户名保留原样，不要围绕用户名延伸话题`;
+const USERNAME_RULES = `用户名规则：可清理装饰符号提取核心称呼，全符号用户名或清理后为空则保留用户名原样，不要围绕用户名延伸话题`;
 const OUTPUT_RULES = `只输出最终回复，不要解释或引号，使用简体中文`;
 
-const GIFT_RULES = '礼物是观众送给主播的，你是代替主播感谢观众，不要代表主播发言，不要使用欢迎相关措辞，只表达感谢';
+const GIFT_RULES = '礼物是观众送给主播的，你是代替主播感谢观众，不要代表主播发言，不要使用欢迎相关措辞，只表达感谢，不要表达收到';
 
 export function buildAtPrompt(
 	username: string,

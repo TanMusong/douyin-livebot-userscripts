@@ -24,12 +24,24 @@ jobs:
       - name: Build
         run: npm run build
 
+      # 🔥 关键：构建发布目录
+      - name: Prepare release directory
+        run: |
+          rm -rf release
+          mkdir -p release
+
+          # 复制 dist
+          cp -r dist/* release/
+
+          # 把 SCRIPT_INTRO.md 改名为 README.md
+          cp SCRIPT_INTRO.md release/README.md
+
       - name: Push to public repo
         uses: cpina/github-action-push-to-another-repository@main
         env:
           API_TOKEN_GITHUB: ${{ secrets.PUBLIC_REPO_TOKEN }}
         with:
-          source-directory: dist
+          source-directory: release
           destination-github-username: TanMusong
           destination-repository-name: livebot-assets
           user-email: tanmusong@email.com

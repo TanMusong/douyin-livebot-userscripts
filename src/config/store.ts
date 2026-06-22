@@ -43,7 +43,7 @@ const configToStore = { ...partial } as Partial<IConfig>;
 delete (configToStore as Partial<IConfig>).enabled;
 delete (configToStore as Partial<IConfig>).robotName;
 delete (configToStore as Partial<IConfig>).streamerName;
-configs[normalized] = configToStore;
+configs[normalized] = { ...configs[normalized], ...configToStore };
 saveStreamerConfigs(configs);
 }
 

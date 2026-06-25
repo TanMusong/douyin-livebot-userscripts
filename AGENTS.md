@@ -36,17 +36,6 @@ npm run build && npm run preview  # 构建并预览输出
 - 开发服务器提供未混淆的油猴脚本供本地测试
 - 仅在 `https://live.douyin.com/*` 页面且路径含房间 ID 时激活
 
-## 环境变量（`.env`）
-
-```
-VITE_LIVEBOT_ROBOT_NAME     # 机器人显示名称
-VITE_LIVEBOT_AI_MODEL       # 例如 gpt-5.4-mini
-VITE_LIVEBOT_AI_API_URL     # 例如 https://api.openai.com/v1
-VITE_LIVEBOT_AI_API_KEY     # API 密钥
-VITE_LIVEBOT_STREAMER_NAME  # 主播显示名称
-VITE_LIVEBOT_STREAMER_TYPE  # 主播类型
-```
-
 ## 代码规范
 
 - 源码均在 `src/` 下，无测试文件

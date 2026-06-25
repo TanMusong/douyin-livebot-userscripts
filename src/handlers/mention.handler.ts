@@ -1,5 +1,6 @@
 import { buildAtPrompt } from '../ai/prompt-builder';
-import { loadConfig, loadIdentity } from '../config/store';
+import { loadConfig } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { Module } from '../shared/modules';

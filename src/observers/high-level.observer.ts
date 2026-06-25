@@ -3,7 +3,7 @@ import { parseHighLevelEnterEvent } from '../platform/douyin/parser';
 import type { BotHighLevelEnterEvent } from '../types/chat';
 import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
-import { loadIdentity } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import { BaseObserver } from './base.observer';
 
 export class HighLevelObserver extends BaseObserver {

@@ -1,6 +1,29 @@
+import { ROBOT_NAME_SELECTOR, STREAMER_NAME_SELECTOR } from './selectors';
+
 interface IdentitySnapshot {
   robotName?: string;
   streamerName?: string;
+}
+
+export interface Identity {
+  robotName: string;
+  streamerName: string;
+}
+
+let runtimeRobotName = '';
+let runtimeStreamerName = '';
+
+export function loadIdentity(): Identity {
+  return { robotName: runtimeRobotName, streamerName: runtimeStreamerName };
+}
+
+export function saveIdentity(partial: Partial<Identity>): void {
+  if (partial.robotName !== undefined) {
+    runtimeRobotName = partial.robotName;
+  }
+  if (partial.streamerName !== undefined) {
+    runtimeStreamerName = partial.streamerName;
+  }
 }
 
 function normalizeText(input: string | null | undefined): string | undefined {
@@ -9,25 +32,12 @@ function normalizeText(input: string | null | undefined): string | undefined {
 }
 
 function resolveRobotName(): string | undefined {
-  const byClass = Array.from(document.querySelectorAll<HTMLElement>('a.hY8lWHgA.ChwkdccW'));
-  if (byClass.length === 1) {
-    const text = normalizeText(byClass[0].textContent);
-    if (text) {
-      return text;
-    }
-  }
-
-  const byHref = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href="//www.douyin.com/user/self"]'))
-    .filter((node) => node.childElementCount === 0);
-  if (byHref.length === 1) {
-    return normalizeText(byHref[0].textContent);
-  }
-
-  return undefined;
+  const node = document.querySelector<HTMLElement>(ROBOT_NAME_SELECTOR);
+  return normalizeText(node?.textContent);
 }
 
 function resolveStreamerName(): string | undefined {
-  const node = document.querySelector<HTMLAnchorElement>('a[data-e2e="live-room-nickname"]');
+  const node = document.querySelector<HTMLAnchorElement>(STREAMER_NAME_SELECTOR);
   return normalizeText(node?.textContent);
 }
 

@@ -5,6 +5,16 @@ import type {
 	BotHighLevelEnterEvent,
 	BotLikeEvent
 } from '../../types/chat';
+import {
+	GIFT_INFO_CONTAINER,
+	GIFT_USERNAME,
+	GIFT_SEND_TEXT,
+	GIFT_COUNT_CONTAINER,
+	GIFT_COUNT_SPAN,
+	CHAT_MESSAGE,
+	CHAT_USERNAME,
+	CHAT_MENTION,
+} from './selectors';
 
 export function parseEnterEvent(node: HTMLElement): BotEnterEvent | undefined {
 	const messageText = node.textContent ?? '';
@@ -96,35 +106,35 @@ export function parseGiftEvent(
 ): BotGiftEvent | undefined {
 	try {
 
-		// 第一步：在节点内查找礼物信息容器 w7ExHwcb
-		const giftContainer = node.querySelector<HTMLElement>('.w7ExHwcb');
+		// 第一步：在节点内查找礼物信息容器
+		const giftContainer = node.querySelector<HTMLElement>(GIFT_INFO_CONTAINER);
 		if (!giftContainer) {
 			return undefined;
 		}
 
-		// 第二步：从容器中查找用户名（P8WJFHfQ 类）
-		const usernameElement = giftContainer.querySelector('[class*="P8WJFHfQ"]');
+		// 第二步：从容器中查找用户名
+		const usernameElement = giftContainer.querySelector(GIFT_USERNAME);
 		const username = usernameElement?.textContent?.trim();
 		if (!username) {
 			return undefined;
 		}
 
-		// 第三步：从容器中查找礼物信息元素（H1X5W105 类）
-		const sendTextElement = giftContainer.querySelector('[class*="H1X5W105"]');
+		// 第三步：从容器中查找礼物信息元素
+		const sendTextElement = giftContainer.querySelector(GIFT_SEND_TEXT);
 		if (!sendTextElement) {
 			return undefined;
 		}
 
-		// 第四步：从礼物信息中提取礼物名（直接子 span）
+		// 第四步：从礼物信息中提取礼物名
 		const giftSpan = sendTextElement.querySelector('span');
 		const gift = giftSpan?.textContent?.trim();
 		if (!gift) {
 			return undefined;
 		}
 
-		// 第五步：查找数量（在 i2wdcJrD 容器中的 PcBvEQw9 span）
-		const countContainer = node.querySelector('[class*="i2wdcJrD"]');
-		const countSpan = countContainer?.querySelector('[class*="PcBvEQw9"]');
+		// 第五步：查找数量
+		const countContainer = node.querySelector(GIFT_COUNT_CONTAINER);
+		const countSpan = countContainer?.querySelector(GIFT_COUNT_SPAN);
 		const countText = countSpan?.textContent?.trim();
 		const count = countText ? Number.parseInt(countText, 10) : 1;
 
@@ -170,9 +180,9 @@ export function parseGiftEvent(
  * @returns 
  */
 export function parseChatEvent(node: HTMLElement, robotName: string): BotChatEvent | undefined {
-	const messageNode = node.querySelector('[class*="cL385mHb"]');
-	const usernameNode = node.querySelector('[class*="v8LY0gZF"]');
-	const mentionNode = node.querySelector('[class*="hts-live-text-user"]');
+	const messageNode = node.querySelector(CHAT_MESSAGE);
+	const usernameNode = node.querySelector(CHAT_USERNAME);
+	const mentionNode = node.querySelector(CHAT_MENTION);
 	const text = messageNode?.textContent ?? '';
 	const username = usernameNode?.textContent?.replace(/[:：\s]+$/, '').trim();
 

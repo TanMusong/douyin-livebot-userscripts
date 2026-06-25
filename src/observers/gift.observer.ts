@@ -1,9 +1,9 @@
 import { parseGiftEvent } from '../platform/douyin/parser';
-import { GIFT_CONTAINER } from '../platform/douyin/selectors';
+import { GIFT_CARD_SELECTOR, GIFT_CONTAINER } from '../platform/douyin/selectors';
 import { Module } from '../shared/modules';
 import type { BotGiftEvent } from '../types/chat';
 import { log } from '../utils/logger';
-import { loadIdentity } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import { BaseObserver } from './base.observer';
 
 export class GiftObserver extends BaseObserver {
@@ -29,9 +29,7 @@ export class GiftObserver extends BaseObserver {
     }
 
     const observer = new MutationObserver(() => {
-      const giftCards = giftTray.querySelectorAll(
-        '.L2b9fZRi',
-      )
+      const giftCards = giftTray.querySelectorAll(GIFT_CARD_SELECTOR)
 
       for (const card of giftCards) {
         if (!(card instanceof HTMLElement)) {

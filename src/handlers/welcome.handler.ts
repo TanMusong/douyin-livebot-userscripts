@@ -1,4 +1,5 @@
-import { loadConfig, loadIdentity } from '../config/store';
+import { loadConfig } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import type { BotEnterEvent, BotHighLevelEnterEvent } from '../types/chat';
 import { buildWelcomePrompt } from '../ai/prompt-builder';
 import { CooldownService } from '../core/cooldown.service';

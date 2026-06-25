@@ -1,5 +1,6 @@
 import { buildLikePrompt } from '../ai/prompt-builder';
-import { loadConfig, loadIdentity } from '../config/store';
+import { loadConfig } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';

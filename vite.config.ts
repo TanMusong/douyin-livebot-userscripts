@@ -26,11 +26,13 @@ export default defineConfig({
 			entry: 'src/main.ts',
 			userscript: {
 				name: '🤖 LiveBot｜抖音直播智能场控助手 🚀',
-				namespace: 'https://github.com/TanMusong',
+				namespace: 'https://github.com/TanMusong/livebot-assets',
 				version: pkg.version,
 				description: '🎤 专为抖音直播打造的智能场控机器人，支持进场欢迎、点赞感谢、礼物播报、AI自动回复、实时日志与可视化设置面板，让直播互动更轻松、更专业！',
 				author: 'tms',
 				license: 'MIT',
+				supportURL: 'https://github.com/TanMusong/livebot-assets/issues',
+				icon: 'https://raw.githubusercontent.com/TanMusong/livebot-assets/refs/heads/main/icon.png',
 				match: ['https://live.douyin.com/*'],
 				grant: ['GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'GM_deleteValue'],
 			}

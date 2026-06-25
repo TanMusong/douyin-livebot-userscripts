@@ -29,3 +29,5 @@ live-snapshot*.html
 *.njsproj
 *.sln
 *.sw?
+
+.mimocode/

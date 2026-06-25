@@ -9,7 +9,7 @@ function normalizeText(input: string | null | undefined): string | undefined {
 }
 
 function resolveRobotName(): string | undefined {
-  const byClass = Array.from(document.querySelectorAll<HTMLElement>('a.hY8lWHgA'));
+  const byClass = Array.from(document.querySelectorAll<HTMLElement>('a.hY8lWHgA.ChwkdccW'));
   if (byClass.length === 1) {
     const text = normalizeText(byClass[0].textContent);
     if (text) {

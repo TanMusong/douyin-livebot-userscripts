@@ -3,7 +3,7 @@ import { parseEnterEvent } from '../platform/douyin/parser';
 import type { BotEnterEvent } from '../types/chat';
 import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
-import { loadConfig } from '../config/store';
+import { loadIdentity } from '../config/store';
 import { BaseObserver } from './base.observer';
 
 export class EnterObserver extends BaseObserver {
@@ -45,7 +45,7 @@ export class EnterObserver extends BaseObserver {
           }
 
           const event = parseEnterEvent(node);
-          const robotName = loadConfig().robotName;
+          const robotName = loadIdentity().robotName;
           if (!event || event.username === robotName) {
             continue;
           }

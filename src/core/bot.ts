@@ -8,7 +8,7 @@ import { GiftObserver } from '../observers/gift.observer';
 import { HighLevelObserver } from '../observers/high-level.observer';
 import { LikeObserver } from '../observers/like.observer';
 import { CHATROOM_SELECTOR } from '../platform/douyin/selectors';
-import { resolveDouyinIdentity, waitForStreamerName } from '../platform/douyin/identity';
+import { resolveDouyinIdentity, waitForRobotName, waitForStreamerName } from '../platform/douyin/identity';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { ReplyService } from '../services/reply.service';
@@ -16,7 +16,7 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { ensureStreamerConfig, saveConfigKey, saveStreamerConfig, subscribeConfig } from '../config/store';
+import { ensureStreamerConfig, loadIdentity, saveConfigPartial, saveIdentity, saveStreamerConfig, setRuntimeEnabled, subscribeConfig } from '../config/store';
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
@@ -89,6 +89,7 @@ export class Bot {
 		}
 		this.syncIdentityFromPage();
 		void this.syncStreamerNameAsync();
+		void this.syncRobotNameAsync();
 
 		this.unsubscribeConfig = subscribeConfig((cfg) => {
 			this.applyConfig(cfg);
@@ -102,18 +103,11 @@ export class Bot {
 	}
 
 	private applyConfig(cfg: IConfig): void {
-		if (!cfg.enabled) {
-			if (this.isStarted) {
-				this.stop();
-			}
-			return;
-		}
-
 		if (!this.isStarted) {
 			this.start();
 		}
 
-		const streamerName = cfg.streamerName?.trim();
+		const { streamerName } = loadIdentity();
 		if (streamerName) {
 			ensureStreamerConfig(streamerName);
 			const roomUrl = `https://live.douyin.com/${location.pathname.replace(/^\/+/, '')}`;
@@ -227,7 +221,7 @@ export class Bot {
 				return;
 			}
 			this.liveEndDetected = true;
-			saveConfigKey('enabled', false);
+			setRuntimeEnabled(false);
 			void PromptOverlay.shared().alert('直播已结束，机器人已自动暂停。', {
 				title: '直播结束',
 				confirmText: '知道了',
@@ -255,14 +249,19 @@ export class Bot {
 
 	private syncIdentityFromPage(): void {
 		const identity = resolveDouyinIdentity();
-		if (identity.robotName) {
-			saveConfigKey('robotName', identity.robotName);
-		}
-		saveConfigKey('streamerName', identity.streamerName ?? '');
 		const roomId = location.pathname.replace(/^\/+/, '');
 		if (roomId) {
-			saveConfigKey('roomUrl', `https://live.douyin.com/${roomId}`);
+			saveConfigPartial({ roomUrl: `https://live.douyin.com/${roomId}` });
 		}
+		saveIdentity({
+			robotName: identity.robotName || loadIdentity().robotName,
+			streamerName: identity.streamerName ?? '',
+		});
+	}
+
+	private async syncRobotNameAsync(): Promise<void> {
+		const robotName = await waitForRobotName();
+		saveIdentity({ robotName });
 	}
 
 	private async syncStreamerNameAsync(): Promise<void> {
@@ -270,7 +269,7 @@ export class Bot {
 		if (!streamerName) {
 			return;
 		}
-		saveConfigKey('streamerName', streamerName);
+		saveIdentity({ streamerName });
 	}
 
 	private async tryAiPermissionWarmup(cfg: IConfig): Promise<void> {
@@ -291,7 +290,7 @@ export class Bot {
 			log.info(Module.CORE, 'AI权限预热测试通过');
 		} catch (error) {
 			log.warn(Module.CORE, 'AI权限预热测试失败', error);
-			saveConfigKey('enabled', false);
+			setRuntimeEnabled(false);
 			const message = error instanceof Error ? error.message : String(error);
 			void PromptOverlay.shared().alert(`AI 连接测试未通过，机器人已暂停。\n\n错误信息：${message}`, {
 				title: 'AI 测试失败',

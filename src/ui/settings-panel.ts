@@ -2,7 +2,7 @@ import { FloatingPanel } from './floating-panel';
 import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
-import { deleteStreamerConfig, listStreamerConfigs, loadConfig, saveConfigPartial, saveStreamerConfig, subscribeConfig } from '../config/store';
+import { deleteStreamerConfig, isRuntimeEnabled, listStreamerConfigs, loadConfig, loadIdentity, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, subscribeConfig } from '../config/store';
 import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
@@ -64,8 +64,8 @@ const SECTION_ICONS: Record<string, IconName> = {
 };
 
 const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
-  robotName: 'bot',
-  streamerName: 'bot',
+  debugMode: 'gear',
+  aiEnabled: 'spark',
   welcomeMessage: 'chat',
   welcomeMessageCooldown: 'timer',
   'nonAiReplies.welcome': 'chat',
@@ -84,7 +84,6 @@ const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
   giftEmojiPool: 'spark',
   mentionReply: 'at',
   'nonAiReplies.mention': 'chat',
-  aiEnabled: 'spark',
   aiModel: 'brain',
   aiApiUrl: 'link',
   aiApiKey: 'key',
@@ -145,9 +144,6 @@ export class SettingsPanel extends FloatingPanel {
       this.savedConfig = this.cloneConfig(next);
       if (!this.isDirty) {
         this.draftConfig = this.cloneConfig(next);
-      } else {
-        this.draftConfig.robotName = next.robotName;
-        this.draftConfig.streamerName = next.streamerName;
       }
       this.refreshActiveCategory();
       this.syncFooterState();
@@ -785,7 +781,7 @@ export class SettingsPanel extends FloatingPanel {
     this.saveButton.disabled = !this.isDirty;
     this.saveButton.style.opacity = this.isDirty ? '1' : '0.55';
 
-    const isEnabled = this.draftConfig.enabled;
+    const isEnabled = isRuntimeEnabled();
     this.botToggleButton.textContent = isEnabled ? '暂停机器人' : '启动机器人';
     this.botToggleButton.style.background = isEnabled
       ? 'linear-gradient(145deg, rgba(255,94,94,0.28), rgba(200,60,60,0.16))'
@@ -813,7 +809,7 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private async handleBotToggle(): Promise<void> {
-    const isEnabled = this.draftConfig.enabled;
+    const isEnabled = isRuntimeEnabled();
 
     if (!isEnabled && this.isLiveEnded()) {
       await this.prompt.alert('直播已结束，无法启动机器人。', {
@@ -824,7 +820,7 @@ export class SettingsPanel extends FloatingPanel {
     }
 
     if (!this.isDirty) {
-      saveConfigPartial({ enabled: !isEnabled });
+      setRuntimeEnabled(!isEnabled);
       return;
     }
 
@@ -847,13 +843,13 @@ export class SettingsPanel extends FloatingPanel {
       this.isDirty = false;
       this.aiTestState = 'idle';
       this.aiTestMessage = '未测试';
-      saveConfigPartial({ enabled: !isEnabled });
+      setRuntimeEnabled(!isEnabled);
     } else {
       this.draftConfig = this.cloneConfig(this.savedConfig);
       this.isDirty = false;
       this.aiTestState = 'idle';
       this.aiTestMessage = '未测试';
-      saveConfigPartial({ enabled: !isEnabled });
+      setRuntimeEnabled(!isEnabled);
     }
 
     this.syncFooterState();
@@ -1106,17 +1102,17 @@ export class SettingsPanel extends FloatingPanel {
 
   private resolveReadonlyValue(value: string): string {
     if (value === 'config:robotName') {
-      return this.draftConfig.robotName || '-';
+      return loadIdentity().robotName || '-';
     }
     if (value === 'config:streamerName') {
-      return this.draftConfig.streamerName || '读取中';
+      return loadIdentity().streamerName || '读取中';
     }
     return value;
   }
 
   private createStreamerConfigList(): HTMLElement {
     const list = listStreamerConfigs();
-    const currentStreamer = this.draftConfig.streamerName?.trim();
+    const currentStreamer = loadIdentity().streamerName;
     const container = document.createElement('div');
     applyStyles(container, {
       display: 'grid',
@@ -1348,7 +1344,7 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private async handleApplyStreamerConfig(targetStreamer: string, sourceConfig: Partial<IConfig>): Promise<void> {
-    const currentStreamer = this.draftConfig.streamerName?.trim();
+    const currentStreamer = loadIdentity().streamerName;
     const isCurrent = Boolean(currentStreamer && targetStreamer === currentStreamer);
 
     const confirmed = await this.prompt.confirm(

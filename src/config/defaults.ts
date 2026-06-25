@@ -3,10 +3,7 @@ import type { IConfig } from './types';
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
 
 export const config: IConfig = {
-	enabled: false,
 	debugMode: false,
-	robotName: env.VITE_LIVEBOT_ROBOT_NAME ?? 'LiveBot',
-	streamerName: env.VITE_LIVEBOT_STREAMER_NAME ?? '',
 	aiEnabled: false,
 	aiModel: env.VITE_LIVEBOT_AI_MODEL ?? '',
 	aiApiUrl: env.VITE_LIVEBOT_AI_API_URL ?? '',

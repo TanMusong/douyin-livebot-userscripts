@@ -1,5 +1,5 @@
 import { buildAtPrompt } from '../ai/prompt-builder';
-import { loadConfig } from '../config/store';
+import { loadConfig, loadIdentity } from '../config/store';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { Module } from '../shared/modules';
@@ -24,7 +24,7 @@ export class MentionHandler {
 
 		try {
 			const context = cfg.mentionContext ? this.getContext(event.username) : undefined;
-			const preset = buildAtPrompt(event.username, event.message, cfg.aiPersonality, cfg.streamerName, context);
+			const preset = buildAtPrompt(event.username, event.message, cfg.aiPersonality, loadIdentity().streamerName, context);
 			const reply = await this.aiService.chat(preset, Module.CHAT);
 
 			if (cfg.mentionContext) {

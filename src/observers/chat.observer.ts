@@ -3,7 +3,7 @@ import { CHATROOM_ID, CHAT_LIST_QUERY } from '../platform/douyin/selectors';
 import { Module } from '../shared/modules';
 import type { BotChatEvent } from '../types/chat';
 import { log } from '../utils/logger';
-import { loadConfig } from '../config/store';
+import { loadIdentity } from '../config/store';
 import { BaseObserver } from './base.observer';
 
 export class ChatObserver extends BaseObserver {
@@ -51,7 +51,7 @@ export class ChatObserver extends BaseObserver {
 						continue;
 					}
 					this.lastHandlerId = index;
-					const robotName = loadConfig().robotName;
+					const robotName = loadIdentity().robotName;
 					const event = parseChatEvent(node, robotName);
 					if (!event) {
 						continue;

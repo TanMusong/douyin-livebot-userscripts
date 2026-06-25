@@ -1,5 +1,5 @@
 import { buildGiftPrompt } from '../ai/prompt-builder';
-import { loadConfig } from '../config/store';
+import { loadConfig, loadIdentity } from '../config/store';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
@@ -33,7 +33,7 @@ export class GiftHandler {
 
 	private async sendAiThankGift(username: string, gift: string, count: number): Promise<void> {
 		const cfg = loadConfig();
-		const prompt = buildGiftPrompt(username, gift, count, cfg.aiPersonality, cfg.streamerName);
+		const prompt = buildGiftPrompt(username, gift, count, cfg.aiPersonality, loadIdentity().streamerName);
 
 		try {
 			const reply = await this.aiService.chat(prompt, Module.GIFT);

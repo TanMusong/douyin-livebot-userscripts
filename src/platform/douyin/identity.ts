@@ -9,7 +9,7 @@ function normalizeText(input: string | null | undefined): string | undefined {
 }
 
 function resolveRobotName(): string | undefined {
-  const byClass = Array.from(document.querySelectorAll<HTMLElement>('a.ChwkdccW'));
+  const byClass = Array.from(document.querySelectorAll<HTMLElement>('a.hY8lWHgA'));
   if (byClass.length === 1) {
     const text = normalizeText(byClass[0].textContent);
     if (text) {
@@ -38,7 +38,7 @@ export function resolveDouyinIdentity(): IdentitySnapshot {
   };
 }
 
-export function waitForStreamerName(timeout = 20000): Promise<string | undefined> {
+export function waitForStreamerName(timeout = 20000): Promise<string> {
   return new Promise((resolve) => {
     const existing = resolveStreamerName();
     if (existing) {
@@ -57,7 +57,41 @@ export function waitForStreamerName(timeout = 20000): Promise<string | undefined
 
     const timer = window.setTimeout(() => {
       cleanup();
-      resolve(undefined);
+      resolve('');
+    }, timeout);
+
+    const cleanup = (): void => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  });
+}
+
+export function waitForRobotName(timeout = 20000): Promise<string> {
+  return new Promise((resolve) => {
+    const existing = resolveRobotName();
+    if (existing) {
+      resolve(existing);
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      const next = resolveRobotName();
+      if (!next) {
+        return;
+      }
+      cleanup();
+      resolve(next);
+    });
+
+    const timer = window.setTimeout(() => {
+      cleanup();
+      resolve('');
     }, timeout);
 
     const cleanup = (): void => {

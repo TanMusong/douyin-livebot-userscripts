@@ -1,5 +1,5 @@
 import { buildLikePrompt } from '../ai/prompt-builder';
-import { loadConfig } from '../config/store';
+import { loadConfig, loadIdentity } from '../config/store';
 import { CooldownService } from '../core/cooldown.service';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
@@ -33,7 +33,7 @@ export class LikeHandler {
 
 	private async sendAiLike(username: string): Promise<void> {
 		const cfg = loadConfig();
-		const preset = buildLikePrompt(username, cfg.aiPersonality, cfg.streamerName);
+		const preset = buildLikePrompt(username, cfg.aiPersonality, loadIdentity().streamerName);
 
 		try {
 			const reply = await this.aiService.chat(preset, Module.LIKE);

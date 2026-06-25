@@ -1,4 +1,4 @@
-import { loadConfig } from '../config/store';
+import { loadConfig, loadIdentity } from '../config/store';
 import type { BotEnterEvent, BotHighLevelEnterEvent } from '../types/chat';
 import { buildWelcomePrompt } from '../ai/prompt-builder';
 import { CooldownService } from '../core/cooldown.service';
@@ -52,7 +52,7 @@ export class WelcomeHandler {
 
   private async sendAiWelcome(username: string, type: 'fans' | 'guest'): Promise<void> {
     const cfg = loadConfig();
-    const prompt = buildWelcomePrompt(username, type, this.recentWelcomeReplies, cfg.aiPersonality, cfg.streamerName);
+    const prompt = buildWelcomePrompt(username, type, this.recentWelcomeReplies, cfg.aiPersonality, loadIdentity().streamerName);
     try {
       const reply = await this.aiService.chat(prompt, Module.ENTER);
       this.recentWelcomeReplies.push(reply);

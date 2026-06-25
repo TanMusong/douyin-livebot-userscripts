@@ -3,7 +3,7 @@ import { parseHighLevelEnterEvent } from '../platform/douyin/parser';
 import type { BotHighLevelEnterEvent } from '../types/chat';
 import { log } from '../utils/logger';
 import { Module } from '../shared/modules';
-import { loadConfig } from '../config/store';
+import { loadIdentity } from '../config/store';
 import { BaseObserver } from './base.observer';
 
 export class HighLevelObserver extends BaseObserver {
@@ -48,7 +48,7 @@ export class HighLevelObserver extends BaseObserver {
 						log.warn(Module.ENTER, '横幅解析失败：', node.outerHTML);
 						continue;
 					}
-					const robotName = loadConfig().robotName;
+					const robotName = loadIdentity().robotName;
 					if (event.username === robotName) {
 						continue;
 					}

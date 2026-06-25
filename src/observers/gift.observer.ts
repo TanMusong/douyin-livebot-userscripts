@@ -3,7 +3,7 @@ import { GIFT_CONTAINER } from '../platform/douyin/selectors';
 import { Module } from '../shared/modules';
 import type { BotGiftEvent } from '../types/chat';
 import { log } from '../utils/logger';
-import { loadConfig } from '../config/store';
+import { loadIdentity } from '../config/store';
 import { BaseObserver } from './base.observer';
 
 export class GiftObserver extends BaseObserver {
@@ -43,13 +43,12 @@ export class GiftObserver extends BaseObserver {
         if (!event) {
           continue;
         }
-        const cfg = loadConfig();
-        const robotName = cfg.robotName;
+        const robotName = loadIdentity().robotName;
         if (event.username === robotName) {
           continue;
         }
         const normalizedEvent =
-          cfg.streamerName && event.gift === cfg.streamerName
+          loadIdentity().streamerName && event.gift === loadIdentity().streamerName
             ? { ...event, gift: '礼物', count: 1 }
             : event;
 

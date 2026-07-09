@@ -3,7 +3,7 @@ import type { LogPanel } from './log-panel';
 import type { UIManager } from './ui-manager';
 import { configSchema } from '../config/schema';
 import { deleteStreamerConfig, isRuntimeEnabled, listStreamerConfigs, loadConfig, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, subscribeConfig } from '../config/store';
-import { loadIdentity } from '../platform/douyin/identity';
+import { loadIdentity, onIdentityChange, getRoomId } from '../platform/douyin/identity';
 import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
@@ -146,6 +146,10 @@ export class SettingsPanel extends FloatingPanel {
       if (!this.isDirty) {
         this.draftConfig = this.cloneConfig(next);
       }
+      this.refreshActiveCategory();
+      this.syncFooterState();
+    });
+    onIdentityChange(() => {
       this.refreshActiveCategory();
       this.syncFooterState();
     });
@@ -811,17 +815,35 @@ export class SettingsPanel extends FloatingPanel {
 
   private async handleBotToggle(): Promise<void> {
     const isEnabled = isRuntimeEnabled();
+    console.log('[LiveBot] handleBotToggle called, isEnabled:', isEnabled);
 
-    if (!isEnabled && this.isLiveEnded()) {
-      await this.prompt.alert('直播已结束，无法启动机器人。', {
-        title: '直播已结束',
-        confirmText: '知道了',
-      });
-      return;
+    if (!isEnabled) {
+      const { robotName, streamerName } = loadIdentity();
+      console.log('[LiveBot] robotName:', JSON.stringify(robotName), 'streamerName:', JSON.stringify(streamerName));
+      if (!robotName || !streamerName) {
+        console.log('[LiveBot] blocking: identity not loaded');
+        await this.prompt.alert('正在读取直播间信息，请稍后', {
+          title: '请等待',
+          confirmText: '知道了',
+        });
+        return;
+      }
+
+      if (this.isLiveEnded()) {
+        console.log('[LiveBot] blocking: live ended');
+        await this.prompt.alert('直播已结束，无法启动机器人。', {
+          title: '直播已结束',
+          confirmText: '知道了',
+        });
+        return;
+      }
     }
 
+    console.log('[LiveBot] isDirty:', this.isDirty);
     if (!this.isDirty) {
+      console.log('[LiveBot] toggling enabled to:', !isEnabled);
       setRuntimeEnabled(!isEnabled);
+      this.syncFooterState();
       return;
     }
 
@@ -1103,7 +1125,7 @@ export class SettingsPanel extends FloatingPanel {
 
   private resolveReadonlyValue(value: string): string {
     if (value === 'config:robotName') {
-      return loadIdentity().robotName || '-';
+      return loadIdentity().robotName || '读取中';
     }
     if (value === 'config:streamerName') {
       return loadIdentity().streamerName || '读取中';
@@ -1113,16 +1135,16 @@ export class SettingsPanel extends FloatingPanel {
 
   private createStreamerConfigList(): HTMLElement {
     const list = listStreamerConfigs();
-    const currentStreamer = loadIdentity().streamerName;
+    const currentRoomId = getRoomId();
     const container = document.createElement('div');
     applyStyles(container, {
       display: 'grid',
       gap: '10px',
     });
 
-    const hasSavedForCurrent = currentStreamer && list.some((item) => item.streamerName === currentStreamer);
+    const hasSavedForCurrent = currentRoomId && list.some((item) => item.roomId === currentRoomId);
 
-    if (currentStreamer && !hasSavedForCurrent) {
+    if (currentRoomId && !hasSavedForCurrent) {
       const fakeRow = document.createElement('div');
       applyStyles(fakeRow, {
         display: 'flex',
@@ -1143,7 +1165,7 @@ export class SettingsPanel extends FloatingPanel {
       fakeTitleRow.style.gap = '8px';
 
       const fakeTitle = document.createElement('div');
-      fakeTitle.textContent = currentStreamer;
+      fakeTitle.textContent = loadIdentity().streamerName || `直播间 #${currentRoomId}`;
       applyStyles(fakeTitle, {
         color: uiTheme.text,
         fontSize: '13px',
@@ -1184,7 +1206,7 @@ export class SettingsPanel extends FloatingPanel {
       container.appendChild(fakeRow);
     }
 
-    if (!list.length && !(currentStreamer && !hasSavedForCurrent)) {
+    if (!list.length && !(currentRoomId && !hasSavedForCurrent)) {
       const hint = document.createElement('div');
       hint.textContent = '目前尚未保存任何主播绑定配置。';
       applyStyles(hint, {
@@ -1196,14 +1218,14 @@ export class SettingsPanel extends FloatingPanel {
     }
 
     const sorted = [...list].sort((a, b) => {
-      const aActive = Boolean(currentStreamer && a.streamerName === currentStreamer);
-      const bActive = Boolean(currentStreamer && b.streamerName === currentStreamer);
+      const aActive = Boolean(currentRoomId && a.roomId === currentRoomId);
+      const bActive = Boolean(currentRoomId && b.roomId === currentRoomId);
       if (aActive !== bActive) return aActive ? -1 : 1;
       return a.streamerName.localeCompare(b.streamerName);
     });
 
-    sorted.forEach(({ streamerName, config }) => {
-      const isActive = Boolean(currentStreamer && streamerName === currentStreamer);
+    sorted.forEach(({ roomId, streamerName, config }) => {
+      const isActive = Boolean(currentRoomId && roomId === currentRoomId);
       const row = document.createElement('div');
       applyStyles(row, {
         display: 'flex',
@@ -1286,7 +1308,7 @@ export class SettingsPanel extends FloatingPanel {
         applyBtn.textContent = '应用到当前主播';
         styleActionButton(applyBtn, 'accent');
         applyBtn.addEventListener('click', () => {
-          void this.handleApplyStreamerConfig(streamerName, config);
+          void this.handleApplyStreamerConfig(roomId, config);
         });
         actions.appendChild(applyBtn);
 
@@ -1303,7 +1325,7 @@ export class SettingsPanel extends FloatingPanel {
           if (!confirmed) {
             return;
           }
-          deleteStreamerConfig(streamerName);
+          deleteStreamerConfig(roomId);
           this.refreshActiveCategory();
         });
         actions.appendChild(removeBtn);
@@ -1344,14 +1366,15 @@ export class SettingsPanel extends FloatingPanel {
     return wrapper;
   }
 
-  private async handleApplyStreamerConfig(targetStreamer: string, sourceConfig: Partial<IConfig>): Promise<void> {
+  private async handleApplyStreamerConfig(sourceRoomId: string, sourceConfig: Partial<IConfig>): Promise<void> {
+    const currentRoomId = getRoomId();
     const currentStreamer = loadIdentity().streamerName;
-    const isCurrent = Boolean(currentStreamer && targetStreamer === currentStreamer);
+    const isCurrent = Boolean(currentRoomId && sourceRoomId === currentRoomId);
 
     const confirmed = await this.prompt.confirm(
       isCurrent
-        ? `确认使用「${targetStreamer}」的配置覆盖当前生效配置？`
-        : `确认将「${targetStreamer}」的配置应用到当前主播「${currentStreamer ?? '未知'}」？`,
+        ? `确认使用该配置覆盖当前生效配置？`
+        : `确认将该配置应用到当前主播「${currentStreamer ?? '未知'}」？`,
       {
         title: '应用配置',
         confirmText: '确认应用',
@@ -1362,8 +1385,8 @@ export class SettingsPanel extends FloatingPanel {
       return;
     }
 
-    const targetName = currentStreamer ?? targetStreamer;
-    saveStreamerConfig(targetName, sourceConfig);
+    const targetRoomId = currentRoomId ?? sourceRoomId;
+    saveStreamerConfig(targetRoomId, sourceConfig);
     const refreshed = loadConfig();
     this.savedConfig = this.cloneConfig(refreshed);
     this.draftConfig = this.cloneConfig(refreshed);

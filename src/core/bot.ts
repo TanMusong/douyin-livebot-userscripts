@@ -8,7 +8,7 @@ import { GiftObserver } from '../observers/gift.observer';
 import { HighLevelObserver } from '../observers/high-level.observer';
 import { LikeObserver } from '../observers/like.observer';
 import { CHATROOM_SELECTOR } from '../platform/douyin/selectors';
-import { resolveDouyinIdentity, waitForRobotName, waitForStreamerName } from '../platform/douyin/identity';
+import { resolveDouyinIdentity, waitForRobotName, waitForStreamerName, getRoomId, saveIdentity } from '../platform/douyin/identity';
 import { AIService } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { ReplyService } from '../services/reply.service';
@@ -16,8 +16,8 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { ensureStreamerConfig, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, subscribeConfig } from '../config/store';
-import { loadIdentity, saveIdentity } from '../platform/douyin/identity';
+import { ensureStreamerConfig, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, subscribeConfig, updateStreamerDisplayName } from '../config/store';
+import { loadIdentity } from '../platform/douyin/identity';
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
 import { EventBus } from './event-bus';
@@ -108,12 +108,12 @@ export class Bot {
 			this.start();
 		}
 
-		const { streamerName } = loadIdentity();
-		if (streamerName) {
-			ensureStreamerConfig(streamerName);
-			const roomUrl = `https://live.douyin.com/${location.pathname.replace(/^\/+/, '')}`;
+		const roomId = getRoomId();
+		if (roomId) {
+			ensureStreamerConfig(roomId);
+			const roomUrl = `https://live.douyin.com/${roomId}`;
 			if (roomUrl !== 'https://live.douyin.com/') {
-				saveStreamerConfig(streamerName, { roomUrl });
+				saveStreamerConfig(roomId, { roomUrl });
 			}
 		}
 
@@ -250,7 +250,7 @@ export class Bot {
 
 	private syncIdentityFromPage(): void {
 		const identity = resolveDouyinIdentity();
-		const roomId = location.pathname.replace(/^\/+/, '');
+		const roomId = getRoomId();
 		if (roomId) {
 			saveConfigPartial({ roomUrl: `https://live.douyin.com/${roomId}` });
 		}
@@ -271,6 +271,10 @@ export class Bot {
 			return;
 		}
 		saveIdentity({ streamerName });
+		const roomId = getRoomId();
+		if (roomId) {
+			updateStreamerDisplayName(roomId, streamerName);
+		}
 	}
 
 	private async tryAiPermissionWarmup(cfg: IConfig): Promise<void> {

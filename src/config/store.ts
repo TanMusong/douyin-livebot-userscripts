@@ -1,17 +1,12 @@
 import type { IConfig } from './types';
 import { config as defaultConfig } from './defaults';
 import { GM_getValue, GM_setValue } from '$';
-import { loadIdentity } from '../platform/douyin/identity';
+import { getRoomId } from '../platform/douyin/identity';
 
 const STREAMER_CONFIGS_KEY = 'livebot_streamer_configs_v1';
 let runtimeEnabled = false;
 
 type StreamerConfigMap = Record<string, Partial<IConfig>>;
-
-function normalizeStreamerName(value: string | undefined | null): string | undefined {
-	const trimmed = (value ?? '').trim();
-	return trimmed ? trimmed : undefined;
-}
 
 function loadStreamerConfigs(): StreamerConfigMap {
 	const stored = GM_getValue(STREAMER_CONFIGS_KEY);
@@ -25,64 +20,75 @@ function saveStreamerConfigs(configs: StreamerConfigMap): void {
 	GM_setValue(STREAMER_CONFIGS_KEY, configs);
 }
 
-export function loadStreamerConfig(streamerName: string): Partial<IConfig> | undefined {
-	const normalized = normalizeStreamerName(streamerName);
-	if (!normalized) {
+export function loadStreamerConfig(roomId: string): Partial<IConfig> | undefined {
+	if (!roomId) {
 		return undefined;
 	}
-	return loadStreamerConfigs()[normalized];
+	return loadStreamerConfigs()[roomId];
 }
 
-export function saveStreamerConfig(streamerName: string, partial: Partial<IConfig>): void {
-	const normalized = normalizeStreamerName(streamerName);
-	if (!normalized) {
+export function saveStreamerConfig(roomId: string, partial: Partial<IConfig>): void {
+	if (!roomId) {
 		return;
 	}
 	const configs = loadStreamerConfigs();
 	const configToStore = { ...partial } as Partial<IConfig>;
-	configs[normalized] = { ...configs[normalized], ...configToStore };
+	configs[roomId] = { ...configs[roomId], ...configToStore };
 	saveStreamerConfigs(configs);
 }
 
-export function deleteStreamerConfig(streamerName: string): void {
-	const normalized = normalizeStreamerName(streamerName);
-	if (!normalized) {
+export function deleteStreamerConfig(roomId: string): void {
+	if (!roomId) {
 		return;
 	}
 	const configs = loadStreamerConfigs();
-	if (!(normalized in configs)) {
+	if (!(roomId in configs)) {
 		return;
 	}
-	delete configs[normalized];
+	delete configs[roomId];
 	saveStreamerConfigs(configs);
 }
 
-export function ensureStreamerConfig(streamerName: string): void {
-	const normalized = normalizeStreamerName(streamerName);
-	if (!normalized) {
+export function ensureStreamerConfig(roomId: string): void {
+	if (!roomId) {
 		return;
 	}
-	const existing = loadStreamerConfig(normalized);
+	const existing = loadStreamerConfig(roomId);
 	if (existing) {
 		return;
 	}
 	const defaultStreamerConfig: Partial<IConfig> = { ...defaultConfig };
-	saveStreamerConfig(normalized, defaultStreamerConfig);
+	saveStreamerConfig(roomId, defaultStreamerConfig);
 }
 
-export function listStreamerConfigs(): Array<{ streamerName: string; config: Partial<IConfig> }> {
-	return Object.entries(loadStreamerConfigs()).map(([streamerName, config]) => ({
-		streamerName,
-		config,
-	}));
+export function listStreamerConfigs(): Array<{ roomId: string; streamerName: string; config: Partial<IConfig> }> {
+	const configs = loadStreamerConfigs();
+	const result: Array<{ roomId: string; streamerName: string; config: Partial<IConfig> }> = [];
+	for (const [roomId, config] of Object.entries(configs)) {
+		const streamerName = (config as Record<string, unknown>).streamerName as string || '';
+		result.push({ roomId, streamerName, config });
+	}
+	return result;
+}
+
+export function updateStreamerDisplayName(roomId: string, streamerName: string): void {
+	if (!roomId) {
+		return;
+	}
+	const configs = loadStreamerConfigs();
+	const config = configs[roomId];
+	if (config) {
+		(config as Record<string, unknown>).streamerName = streamerName;
+		saveStreamerConfigs(configs);
+	}
 }
 
 export function loadConfig(): IConfig {
-	const { streamerName } = loadIdentity();
-	if (!streamerName) {
+	const roomId = getRoomId();
+	if (!roomId) {
 		return { ...defaultConfig };
 	}
-	const streamerSaved = loadStreamerConfig(streamerName);
+	const streamerSaved = loadStreamerConfig(roomId);
 	if (!streamerSaved) {
 		return { ...defaultConfig };
 	}
@@ -91,6 +97,7 @@ export function loadConfig(): IConfig {
 
 export function setRuntimeEnabled(value: boolean): void {
 	runtimeEnabled = value;
+	notifySubscribers(loadConfig());
 }
 
 export function isRuntimeEnabled(): boolean {
@@ -98,13 +105,13 @@ export function isRuntimeEnabled(): boolean {
 }
 
 export function saveConfigPartial(partial: Partial<IConfig>): void {
-	const { streamerName } = loadIdentity();
-	if (!streamerName) {
+	const roomId = getRoomId();
+	if (!roomId) {
 		return;
 	}
 	const streamerPartial: Partial<IConfig> = { ...partial };
 	if (Object.keys(streamerPartial).length > 0) {
-		saveStreamerConfig(streamerName, streamerPartial);
+		saveStreamerConfig(roomId, streamerPartial);
 	}
 	notifySubscribers(loadConfig());
 }

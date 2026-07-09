@@ -815,13 +815,10 @@ export class SettingsPanel extends FloatingPanel {
 
   private async handleBotToggle(): Promise<void> {
     const isEnabled = isRuntimeEnabled();
-    console.log('[LiveBot] handleBotToggle called, isEnabled:', isEnabled);
 
     if (!isEnabled) {
       const { robotName, streamerName } = loadIdentity();
-      console.log('[LiveBot] robotName:', JSON.stringify(robotName), 'streamerName:', JSON.stringify(streamerName));
       if (!robotName || !streamerName) {
-        console.log('[LiveBot] blocking: identity not loaded');
         await this.prompt.alert('正在读取直播间信息，请稍后', {
           title: '请等待',
           confirmText: '知道了',
@@ -830,7 +827,6 @@ export class SettingsPanel extends FloatingPanel {
       }
 
       if (this.isLiveEnded()) {
-        console.log('[LiveBot] blocking: live ended');
         await this.prompt.alert('直播已结束，无法启动机器人。', {
           title: '直播已结束',
           confirmText: '知道了',
@@ -839,9 +835,7 @@ export class SettingsPanel extends FloatingPanel {
       }
     }
 
-    console.log('[LiveBot] isDirty:', this.isDirty);
     if (!this.isDirty) {
-      console.log('[LiveBot] toggling enabled to:', !isEnabled);
       setRuntimeEnabled(!isEnabled);
       this.syncFooterState();
       return;

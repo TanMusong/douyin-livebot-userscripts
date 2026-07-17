@@ -16,7 +16,7 @@ import { Module } from '../shared/modules';
 import type { BotEvents } from '../types/event';
 import { log } from '../utils/logger';
 import { waitForElement } from '../utils/wait';
-import { ensureStreamerConfig, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, subscribeConfig, updateStreamerDisplayName } from '../config/store';
+import { ensureStreamerConfig, saveConfigPartial, saveStreamerConfig, setRuntimeEnabled, isRuntimeEnabled, subscribeConfig, updateStreamerDisplayName } from '../config/store';
 import { loadIdentity } from '../platform/douyin/identity';
 import type { IConfig } from '../config/types';
 import { CooldownService } from './cooldown.service';
@@ -104,6 +104,13 @@ export class Bot {
 	}
 
 	private applyConfig(cfg: IConfig): void {
+		if (!isRuntimeEnabled()) {
+			if (this.isStarted) {
+				this.stop();
+			}
+			return;
+		}
+
 		if (!this.isStarted) {
 			this.start();
 		}
@@ -148,6 +155,11 @@ export class Bot {
 	}
 
 	private syncModuleObservers(cfg: IConfig): void {
+		if (!isRuntimeEnabled()) {
+			this.disconnectAllObservers();
+			return;
+		}
+
 		this.updateObserver(
 			'enter',
 			cfg.welcomeMessage,

@@ -8,7 +8,6 @@ import type { AIConfigSnapshot, IConfig } from '../config/types';
 import { applyStyles, styleActionButton, styleTextInput, uiTheme } from './styles';
 import type { ConfigFieldKey, FieldSchema, WritableFieldSchema } from '../config/schema';
 import { AIService } from '../services/ai.service';
-import { DonationPopover } from './donation-popover';
 import { PromptOverlay } from './prompt-overlay';
 
 type IconName =
@@ -121,7 +120,6 @@ export class SettingsPanel extends FloatingPanel {
   private leftNav?: HTMLElement;
   private rightContent?: HTMLElement;
   private readonly aiService = new AIService();
-  private readonly donationPopover = new DonationPopover();
   private readonly prompt = PromptOverlay.shared();
 
   protected get title(): string {
@@ -926,10 +924,8 @@ export class SettingsPanel extends FloatingPanel {
     styleActionButton(donateBtn, 'accent');
     donateBtn.style.width = '100%';
     donateBtn.style.height = '32px';
-    donateBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      this.donationPopover.open(donateBtn);
+    donateBtn.addEventListener('click', () => {
+      window.open('https://www.afdian.com/a/tanmusong', '_blank');
     });
     this.leftNav.appendChild(donateBtn);
   }

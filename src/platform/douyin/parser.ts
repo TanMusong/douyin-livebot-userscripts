@@ -205,8 +205,19 @@ export function parseChatEvent(node: HTMLElement, robotName: string): BotChatEve
 					message: cleanedMessage,
 				};
 			}
-	}
 
-	return undefined;
+		default:
+			{
+				const message = text.trim();
+				if (!message) {
+					return undefined;
+				}
+				return {
+					type: 'chatMessage',
+					username,
+					message,
+				};
+			}
+	}
 
 }

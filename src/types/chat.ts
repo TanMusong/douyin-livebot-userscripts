@@ -32,7 +32,13 @@ export interface BotNotificationEvent {
 	message: string;
 }
 
-export type BotChatEvent = BotMentionEvent | BotNotificationEvent;
+export interface BotChatMessageEvent {
+	type: 'chatMessage';
+	username: string;
+	message: string;
+}
+
+export type BotChatEvent = BotMentionEvent | BotNotificationEvent | BotChatMessageEvent;
 
 export type BotEvent =
 	| BotGiftEvent

@@ -1,4 +1,5 @@
 import { MentionHandler } from '../handlers/mention.handler';
+import { AdminHandler } from '../handlers/admin.handler';
 import { GiftHandler } from '../handlers/gift.handler';
 import { LikeHandler } from '../handlers/like.handler';
 import { WelcomeHandler } from '../handlers/welcome.handler';
@@ -45,6 +46,9 @@ export class Bot {
 		this.aiService,
 		this.chatService,
 	);
+	private readonly adminHandler = new AdminHandler(
+		this.chatService,
+	);
 	private readonly giftHandler = new GiftHandler(
 		this.cooldownService,
 		this.aiService,
@@ -76,6 +80,9 @@ export class Bot {
 		});
 		this.eventBus.on('mention', (event) => {
 			void this.mentionHandler.handle(event);
+		});
+		this.eventBus.on('chatMessage', (event) => {
+			void this.adminHandler.handle(event);
 		});
 		this.eventBus.on('gift', (event) => {
 			void this.giftHandler.handle(event);
@@ -179,8 +186,8 @@ export class Bot {
 			() => this.likeObserver.disconnect(),
 		);
 		this.updateObserver(
-			'mention',
-			cfg.mentionReply,
+			'admin',
+			true,
 			() => this.chatObserver.observe((event) => this.eventBus.emit(event.type, event)),
 			() => this.chatObserver.disconnect(),
 		);

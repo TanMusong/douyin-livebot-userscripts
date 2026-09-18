@@ -193,19 +193,19 @@ export const configSchema: CategorySchema[] = [
 				id: 'provider',
 				label: '模型配置',
 				fields: [
-					{ key: 'aiEnabled', type: 'boolean', label: '启用 AI', description: 'HONGMACC, GPT-5.4-mini模型, 100条消息约0.05元' },
+					{ key: 'aiEnabled', type: 'boolean', label: '启用 AI', description: 'HONGMACC, GPT-gpt-5.6-luna模型, 100条消息约0.05元' },
 					{
 						key: 'aiModel',
 						type: 'string',
 						label: 'AI 模型',
-						description: '建议使用轻量模型，例如 gpt-5.4-mini',
+						description: '建议使用轻量模型，例如 gpt-5.4-mini、gpt-5.6-luna',
 						visibleWhen: { key: 'aiEnabled', equals: true },
 					},
 					{
 						key: 'aiApiUrl',
 						type: 'string',
 						label: 'AI 接口地址',
-						description: '示例: https://api.openai.com/v1',
+						description: 'OpenAI格式接口，示例: https://api.openai.com/v1',
 						visibleWhen: { key: 'aiEnabled', equals: true },
 					},
 					{
@@ -253,17 +253,17 @@ export const configSchema: CategorySchema[] = [
 			},
 		],
 	},
-{
-	id: 'streamer-configs',
-	label: '配置列表',
-	sections: [
-		{
-			id: 'config-list',
-			label: '配置列表',
-			fields: [],
-		},
-	],
-},
+	{
+		id: 'streamer-configs',
+		label: '配置列表',
+		sections: [
+			{
+				id: 'config-list',
+				label: '配置列表',
+				fields: [],
+			},
+		],
+	},
 	{
 		id: 'about',
 		label: '关于',

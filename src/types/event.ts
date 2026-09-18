@@ -1,4 +1,5 @@
 import type {
+	BotChatMessageEvent,
 	BotEnterEvent,
 	BotGiftEvent,
 	BotHighLevelEnterEvent,
@@ -12,6 +13,7 @@ export interface BotEvents {
 	highLevelEnter: BotHighLevelEnterEvent;
 	like: BotLikeEvent;
 	mention: BotMentionEvent;
+	chatMessage: BotChatMessageEvent;
 	gift: BotGiftEvent;
 	notification: BotNotificationEvent;
 }

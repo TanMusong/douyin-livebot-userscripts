@@ -1376,7 +1376,11 @@ export class SettingsPanel extends FloatingPanel {
     }
 
     const targetRoomId = currentRoomId ?? sourceRoomId;
-    saveStreamerConfig(targetRoomId, sourceConfig);
+    const skip = new Set(['streamerName', 'roomUrl']);
+    const restConfig = Object.fromEntries(
+      Object.entries(sourceConfig as Record<string, unknown>).filter(([k]) => !skip.has(k)),
+    );
+    saveStreamerConfig(targetRoomId, restConfig as Partial<IConfig>);
     const refreshed = loadConfig();
     this.savedConfig = this.cloneConfig(refreshed);
     this.draftConfig = this.cloneConfig(refreshed);
@@ -1437,7 +1441,19 @@ export class SettingsPanel extends FloatingPanel {
     });
     intro.innerHTML =
       `<div style="font-weight:600;color:${uiTheme.text};margin-bottom:8px;">介绍</div>` +
-      `<div style="font-size:12px;color:${uiTheme.textMuted};line-height:1.6;">LiveBot 用于抖音直播间事件监听与自动互动回复，覆盖欢迎、点赞、礼物、聊天等能力。<br/>仅用于学习与技术交流，请勿用于商业用途或任何违反平台规则与法律法规的场景。</div>`;
+      `<div style="font-size:12px;color:${uiTheme.textMuted};line-height:1.6;">LiveBot 用于抖音直播间事件监听与自动互动回复，覆盖欢迎、点赞、礼物、聊天等能力。<br/>仅用于学习与技术交流，请勿用于商业用途或任何违反平台规则与法律法规的场景。<br/>有问题联系 <span class="lb-contact-link"></span></div>`;
+    const contactLink = intro.querySelector<HTMLElement>('.lb-contact-link');
+    if (contactLink) {
+      const a = document.createElement('a');
+      a.href = 'https://www.douyin.com/user/MS4wLjABAAAAFUive0qpYH2_cLaEnWOUsnTGKWTZ_4u0ZaS-YobOfzY';
+      a.target = '_blank';
+      a.rel = 'noreferrer';
+      a.textContent = '#小助理';
+      a.style.cssText = `color:${uiTheme.info};text-decoration:none;cursor:pointer;`;
+      a.addEventListener('mouseenter', () => { a.style.textDecoration = 'underline'; });
+      a.addEventListener('mouseleave', () => { a.style.textDecoration = 'none'; });
+      contactLink.replaceWith(a);
+    }
 
     const plan = document.createElement('div');
     applyStyles(plan, {

@@ -39,7 +39,8 @@ export class WelcomeHandler {
 
   public async handleHighLevelEnter(event: BotHighLevelEnterEvent): Promise<void> {
     const cfg = loadConfig();
-    const remaining = this.cooldownService.check(Module.ENTER, event.username, cfg.welcomeMessageCooldown);
+    if (!cfg.highLevelUserWelcomeMessage) return;
+    const remaining = this.cooldownService.check(Module.ENTER, event.username, cfg.highLevelUserWelcomeMessageCooldown);
     if (remaining > 0) {
       log.trace(Module.ENTER, `用户 ${event.username} 冷却剩余${remaining.toFixed(2)}秒, 忽略本次进入消息`);
       return;

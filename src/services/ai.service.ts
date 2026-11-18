@@ -6,7 +6,7 @@ import type { OpenAIChatRequest, OpenAIChatResponse } from '../types/ai';
 import { log } from '../utils/logger';
 
 export class AIService {
-	public constructor() {}
+	public constructor() { }
 
 	public async chat(preset: AIChatPreset, module: Module): Promise<string> {
 		const cfg = loadConfig();
@@ -21,6 +21,7 @@ export class AIService {
 				{ role: 'system', content: preset.systemPrompt },
 				{ role: 'user', content: preset.userPrompt },
 			],
+			reasoning_effort: "none",
 			temperature: preset.temperature ?? 0.7,
 			top_p: preset.topP ?? 1,
 			frequency_penalty: preset.frequencyPenalty ?? 0,
@@ -42,6 +43,7 @@ export class AIService {
 				{ role: 'system', content: '你是一个直播助手配置测试机器人。请简短回复“测试通过”。' },
 				{ role: 'user', content: '请回复：测试通过' },
 			],
+			reasoning_effort: "none",
 			temperature: 0.2,
 			top_p: 1,
 			frequency_penalty: 0,

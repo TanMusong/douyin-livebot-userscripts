@@ -10,7 +10,7 @@ import { HighLevelObserver } from '../observers/high-level.observer';
 import { LikeObserver } from '../observers/like.observer';
 import { CHATROOM_SELECTOR } from '../platform/douyin/selectors';
 import { resolveDouyinIdentity, waitForRobotName, waitForStreamerName, getRoomId, saveIdentity } from '../platform/douyin/identity';
-import { AIService } from '../services/ai.service';
+import { AIService, toAIConfigSnapshot } from '../services/ai.service';
 import { ChatService } from '../services/chat.service';
 import { ReplyService } from '../services/reply.service';
 import { Module } from '../shared/modules';
@@ -305,12 +305,7 @@ export class Bot {
 		}
 		this.hasRequestedAiPermission = true;
 		try {
-			await this.aiService.testChat({
-				aiEnabled: cfg.aiEnabled,
-				aiModel: cfg.aiModel,
-				aiApiUrl: cfg.aiApiUrl,
-				aiApiKey: cfg.aiApiKey,
-			});
+			await this.aiService.testChat(toAIConfigSnapshot(cfg));
 			log.info(Module.CORE, 'AI权限预热测试通过');
 		} catch (error) {
 			log.warn(Module.CORE, 'AI权限预热测试失败', error);

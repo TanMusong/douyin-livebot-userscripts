@@ -193,7 +193,7 @@ export const configSchema: CategorySchema[] = [
 				id: 'provider',
 				label: '模型配置',
 				fields: [
-					{ key: 'aiEnabled', type: 'boolean', label: '启用 AI', description: 'HONGMACC, GPT-gpt-5.6-luna模型, 100条消息约0.05元' },
+					{ key: 'aiEnabled', type: 'boolean', label: '启用 AI' },
 					{
 						key: 'aiModel',
 						type: 'string',
@@ -202,10 +202,20 @@ export const configSchema: CategorySchema[] = [
 						visibleWhen: { key: 'aiEnabled', equals: true },
 					},
 					{
+						key: 'aiApiType',
+						type: 'select',
+						label: 'AI 接口类型',
+						visibleWhen: { key: 'aiEnabled', equals: true },
+						options: [
+							{ value: 'openai', label: 'OpenAI' },
+							{ value: 'anthropic', label: 'Anthropic' },
+						],
+					},
+					{
 						key: 'aiApiUrl',
 						type: 'string',
 						label: 'AI 接口地址',
-						description: 'OpenAI格式接口，示例: https://api.openai.com/v1',
+						description: 'OpenAI: https://api.openai.com/v1 ｜ Anthropic: https://api.anthropic.com',
 						visibleWhen: { key: 'aiEnabled', equals: true },
 					},
 					{

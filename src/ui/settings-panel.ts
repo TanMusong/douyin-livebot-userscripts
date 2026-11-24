@@ -85,6 +85,7 @@ const FIELD_ICONS: Partial<Record<ConfigFieldKey, IconName>> = {
   mentionReply: 'at',
   'nonAiReplies.mention': 'chat',
   aiModel: 'brain',
+  aiApiType: 'link',
   aiApiUrl: 'link',
   aiApiKey: 'key',
   aiPersonality: 'spark',
@@ -362,7 +363,6 @@ export class SettingsPanel extends FloatingPanel {
         if (this.isAiConfigDirty()) {
           sectionWrap.appendChild(this.createAiTestRow());
         }
-        sectionWrap.appendChild(this.createProviderRecommendCard());
       }
 
       this.rightContent!.appendChild(sectionWrap);
@@ -979,7 +979,9 @@ export class SettingsPanel extends FloatingPanel {
     this.syncFooterState();
 
     try {
-      await this.aiService.testChat(this.getAiSnapshot(this.draftConfig));
+      const level = await this.aiService.probeThinkingLevel(this.getAiSnapshot(this.draftConfig));
+      this.draftConfig.aiThinkingLevel = level;
+      saveConfigPartial({ aiThinkingLevel: level });
       this.aiTestState = 'passed';
       this.aiTestMessage = '测试通过';
     } catch (error) {
@@ -1015,9 +1017,11 @@ export class SettingsPanel extends FloatingPanel {
   private getAiSnapshot(cfg: IConfig): AIConfigSnapshot {
     return {
       aiEnabled: cfg.aiEnabled,
+      aiApiType: cfg.aiApiType,
       aiModel: cfg.aiModel,
       aiApiUrl: cfg.aiApiUrl,
       aiApiKey: cfg.aiApiKey,
+      aiThinkingLevel: cfg.aiThinkingLevel,
     };
   }
 
@@ -1026,6 +1030,7 @@ export class SettingsPanel extends FloatingPanel {
     const saved = this.getAiSnapshot(this.savedConfig);
     return (
       draft.aiEnabled !== saved.aiEnabled ||
+      draft.aiApiType !== saved.aiApiType ||
       draft.aiModel !== saved.aiModel ||
       draft.aiApiUrl !== saved.aiApiUrl ||
       draft.aiApiKey !== saved.aiApiKey
@@ -1033,7 +1038,13 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private invalidateAiTestIfNeeded(key: keyof IConfig): void {
-    if (key !== 'aiEnabled' && key !== 'aiModel' && key !== 'aiApiUrl' && key !== 'aiApiKey') {
+    if (
+      key !== 'aiEnabled' &&
+      key !== 'aiApiType' &&
+      key !== 'aiModel' &&
+      key !== 'aiApiUrl' &&
+      key !== 'aiApiKey'
+    ) {
       return;
     }
     this.aiTestState = 'idle';
@@ -1076,12 +1087,10 @@ export class SettingsPanel extends FloatingPanel {
   }
 
   private normalizeAiApiUrl(input: string): string {
-    const normalized = input.trim().replace(/\/+$/, '');
-    const idx = normalized.indexOf('/v1');
-    if (idx >= 0) {
-      return normalized.slice(0, idx + 3);
-    }
-    return normalized ? `${normalized}/v1` : '';
+    return input
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/(chat\/completions|messages)$/i, '');
   }
 
   private keepEmojiOnly(input: string): string {
@@ -1389,39 +1398,6 @@ export class SettingsPanel extends FloatingPanel {
     this.aiTestMessage = '未测试';
     this.refreshActiveCategory();
     this.syncFooterState();
-  }
-
-  private createProviderRecommendCard(): HTMLElement {
-    const card = document.createElement('div');
-    applyStyles(card, {
-      marginTop: '8px',
-      padding: '10px',
-      border: `1px solid ${uiTheme.borderMuted}`,
-      borderRadius: '10px',
-      background: 'rgba(255,255,255,0.03)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '6px',
-      fontSize: '11px',
-      color: uiTheme.textMuted,
-    });
-
-    const title = document.createElement('div');
-    title.textContent = '推荐厂商';
-    title.style.color = uiTheme.text;
-    title.style.fontWeight = '600';
-
-    const link = document.createElement('a');
-    link.href = 'https://hongmacc.com/signup?ref=HONGMACC-DBCE3530';
-    link.target = '_blank';
-    link.rel = 'noreferrer';
-    link.textContent = 'HONGMACC';
-    link.style.color = uiTheme.info;
-    link.style.textDecoration = 'none';
-    link.style.fontWeight = '600';
-
-    card.append(title, link);
-    return card;
   }
 
   private createAboutContent(): HTMLElement {

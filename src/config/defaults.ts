@@ -3,10 +3,12 @@ import type { IConfig } from './types';
 export const config: IConfig = {
 	debugMode: false,
 	aiEnabled: false,
+	aiApiType: 'openai',
 	aiModel: '',
 	aiApiUrl: '',
 	aiApiKey: '',
 	aiPersonality: 'friendly',
+	aiThinkingLevel: 'off',
 	roomUrl: '',
 	nonAiReplies: {
 		welcome: '欢迎 {username} 进入直播间{emoji}',

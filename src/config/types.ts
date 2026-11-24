@@ -1,10 +1,15 @@
+import type { AiApiType, AiThinkingLevel } from '../types/ai';
+
 export interface IConfig {
 	debugMode: boolean;
 	aiEnabled: boolean;
+	aiApiType: AiApiType;
 	aiModel: string;
 	aiApiUrl: string;
 	aiApiKey: string;
 	aiPersonality: string;
+	/** 隐藏字段：AI 思考降级探测得到的最低可用思考配置，仅逻辑使用 */
+	aiThinkingLevel: AiThinkingLevel;
 	roomUrl: string;
 	nonAiReplies: NonAiReplyConfig;
 	welcomeMessage: boolean;
@@ -43,7 +48,9 @@ export interface AIChatPreset {
 
 export interface AIConfigSnapshot {
 	aiEnabled: boolean;
+	aiApiType: AiApiType;
 	aiModel: string;
 	aiApiUrl: string;
 	aiApiKey: string;
+	aiThinkingLevel: AiThinkingLevel;
 }

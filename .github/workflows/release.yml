@@ -24,25 +24,10 @@ jobs:
       - name: Build
         run: npm run build
 
-      # 🔥 关键：构建发布目录
-      - name: Prepare release directory
-        run: |
-          rm -rf release
-          mkdir -p release
-
-          cp -r dist/* release/
-          cp SCRIPT_INTRO.md release/README.md
-          cp icon.png release/icon.png
-
-      - name: Push to public repo
-        uses: cpina/github-action-push-to-another-repository@main
-        env:
-          API_TOKEN_GITHUB: ${{ secrets.PUBLIC_REPO_TOKEN }}
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          source-directory: release
-          destination-github-username: TanMusong
-          destination-repository-name: livebot-assets
-          user-email: tanmusong@email.com
-          commit-message: |
-            release: ${{ github.ref_name }}
-          target-branch: main
+          files: |
+            dist/*
+            icon.png
+          generate_release_notes: true

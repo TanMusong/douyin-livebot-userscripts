@@ -31,7 +31,7 @@ npm run build && npm run preview  # 构建并预览输出
 
 - 这是**油猴脚本**——通过 Tampermonkey 在浏览器中运行，非 Node.js
 - 使用 Tampermonkey API：`GM_xmlhttpRequest`、`GM_getValue`、`GM_setValue`、`GM_deleteValue`
-- 构建产物推送到公开仓库 `TanMusong/livebot-assets`（在 version tag 推送时触发）
+- 构建产物通过 GitHub Release 发布（在 version tag 推送时触发）
 - Vite 构建使用混淆插件——reserved names 必须包含 GM_* API 名称
 - 开发服务器提供未混淆的油猴脚本供本地测试
 - 仅在 `https://live.douyin.com/*` 页面且路径含房间 ID 时激活

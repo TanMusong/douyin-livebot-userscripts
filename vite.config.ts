@@ -30,6 +30,9 @@ export default defineConfig({
 	plugins: [
 		monkey({
 			entry: 'src/main.ts',
+			build: {
+				fileName: 'douyin-livebot.user.js',
+			},
 			userscript: {
 				name: '🤖 LiveBot｜抖音直播智能场控助手 🚀',
 				namespace: 'https://github.com/TanMusong/livebot-assets',
@@ -38,7 +41,7 @@ export default defineConfig({
 				author: 'tms',
 				license: 'MIT',
 				supportURL: 'https://github.com/TanMusong/livebot-assets/issues',
-				icon: 'https://raw.githubusercontent.com/TanMusong/livebot-assets/refs/heads/main/icon.png',
+				icon: 'https://raw.githubusercontent.com/TanMusong/douyin-livebot-userscripts/refs/heads/main/icon.png',
 				match: ['https://live.douyin.com/*'],
 				grant: ['GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'GM_deleteValue'],
 			}

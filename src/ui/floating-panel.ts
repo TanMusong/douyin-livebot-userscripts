@@ -2,11 +2,6 @@ import type { UIManager } from './ui-manager';
 import { applyStyles, styleActionButton, uiTheme } from './styles';
 import { getPanelUiState, normalizePanelUiState, savePanelUiState } from './ui-state-store';
 
-/** 底部 tip 框相对弹窗的位置尺寸 */
-const TIP_BAR_HEIGHT = 28;
-const TIP_BAR_GAP = 6;
-const TIP_BAR_SPACE = TIP_BAR_HEIGHT + TIP_BAR_GAP;
-
 export interface PanelState {
   left: number;
   top: number;
@@ -23,7 +18,6 @@ export abstract class FloatingPanel {
   protected readonly buttonGroup = document.createElement('div');
   protected readonly content = document.createElement('div');
   protected readonly resizer = document.createElement('div');
-  private readonly tipBar = document.createElement('div');
   protected minimizedButton?: HTMLButtonElement;
   protected state: PanelState;
 
@@ -152,7 +146,7 @@ export abstract class FloatingPanel {
       outline: 'none',
       zIndex: `${this.state.zIndex}`,
       borderRadius: '14px',
-      overflow: 'visible',
+      overflow: 'hidden',
       backdropFilter: 'blur(14px) saturate(125%)',
     });
 
@@ -169,7 +163,6 @@ export abstract class FloatingPanel {
       boxShadow: 'inset 0 -1px 0 rgba(164,186,255,0.2)',
       flexShrink: '0',
       boxSizing: 'border-box',
-      borderRadius: '14px 14px 0 0',
     });
 
     this.titleLabel.textContent = this.title;
@@ -212,7 +205,6 @@ export abstract class FloatingPanel {
       padding: '12px',
       boxSizing: 'border-box',
       background: 'rgba(255,255,255,0.015)',
-      borderRadius: '0 0 14px 14px',
     });
 
     this.resizer.className = 'livebot-panel-resizer';
@@ -225,67 +217,20 @@ export abstract class FloatingPanel {
       cursor: 'se-resize',
       background: `linear-gradient(135deg, transparent 50%, ${uiTheme.border} 50%)`,
       opacity: '0.65',
-      borderRadius: '0 0 14px 0',
     });
 
     const body = this.renderBody();
     body.style.flex = '1';
     this.content.appendChild(body);
 
-    this.buildTipBar();
-    this.root.append(this.header, this.content, this.resizer, this.tipBar);
+    this.root.append(this.header, this.content, this.resizer);
     this.root.addEventListener('pointerdown', () => this.manager.raisePanel(this));
     this.header.addEventListener('pointerdown', this.handleDragStart);
     this.resizer.addEventListener('pointerdown', this.handleResizeStart);
   }
 
-  private buildTipBar(): void {
-    this.tipBar.className = 'livebot-panel-tip';
-    applyStyles(this.tipBar, {
-      position: 'absolute',
-      top: `calc(100% + ${TIP_BAR_GAP}px)`,
-      left: '0',
-      right: '0',
-      height: `${TIP_BAR_HEIGHT}px`,
-      boxSizing: 'border-box',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '4px',
-      background: uiTheme.surface,
-      border: `1px solid ${uiTheme.border}`,
-      borderRadius: '12px',
-      boxShadow: '0 24px 56px rgba(2, 6, 20, 0.56), 0 0 0 1px rgba(164, 186, 255, 0.18) inset',
-      backdropFilter: 'blur(14px) saturate(125%)',
-      fontSize: '12px',
-      color: uiTheme.textMuted,
-      whiteSpace: 'nowrap',
-    });
-
-    const tipText = document.createElement('span');
-    tipText.textContent = '7*24桌面端LiveBuddy已发布测试版，';
-
-    const tipLink = document.createElement('a');
-    tipLink.textContent = '抢先体验';
-    tipLink.href = 'https://afdian.com/a/tanmusong';
-    tipLink.target = '_blank';
-    tipLink.rel = 'noreferrer';
-    applyStyles(tipLink, {
-      color: uiTheme.accent,
-      cursor: 'pointer',
-      textDecoration: 'none',
-      fontWeight: '600',
-    });
-
-    this.tipBar.append(tipText, tipLink);
-  }
-
   protected updateLayout(): void {
     this.state = normalizePanelUiState(this.state);
-    const maxTop = Math.max(6, window.innerHeight - this.state.height - TIP_BAR_SPACE);
-    if (this.state.top > maxTop) {
-      this.state.top = maxTop;
-    }
     this.root.style.left = `${this.state.left}px`;
     this.root.style.top = `${this.state.top}px`;
     this.root.style.width = `${this.state.width}px`;
@@ -368,7 +313,7 @@ export abstract class FloatingPanel {
     const nextWidth = this.resizeState.startWidth + event.clientX - this.resizeState.startX;
     const nextHeight = this.resizeState.startHeight + event.clientY - this.resizeState.startY;
     this.state.width = Math.max(800, Math.min(nextWidth, window.innerWidth - this.state.left - 6));
-    this.state.height = Math.max(500, Math.min(nextHeight, window.innerHeight - this.state.top - 6 - TIP_BAR_SPACE));
+    this.state.height = Math.max(500, Math.min(nextHeight, window.innerHeight - this.state.top - 6));
     this.updateLayout();
   };
 

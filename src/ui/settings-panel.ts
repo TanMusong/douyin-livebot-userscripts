@@ -1452,7 +1452,30 @@ export class SettingsPanel extends FloatingPanel {
       this.createPlanRow(true, '主播信息适配') +
       this.createPlanRow(false, '轮播消息');
 
-    wrap.append(intro, plan);
+    const buddy = document.createElement('div');
+    applyStyles(buddy, {
+      padding: '12px',
+      border: `1px solid ${uiTheme.borderMuted}`,
+      borderRadius: '10px',
+      background: 'rgba(255,255,255,0.03)',
+    });
+    buddy.innerHTML =
+      `<div style="font-weight:600;color:${uiTheme.text};margin-bottom:8px;">播伴 · 桌面端场控</div>` +
+      `<div style="font-size:12px;color:${uiTheme.textMuted};line-height:1.6;">播伴是一款自动化抖音直播场控机器人，支持无人值守：开播自动进场工作，下播自动待机，全程无需人工干预。<br/><span class="lb-buddy-link"></span></div>`;
+    const buddyLink = buddy.querySelector<HTMLElement>('.lb-buddy-link');
+    if (buddyLink) {
+      const a = document.createElement('a');
+      a.href = 'https://github.com/TanMusong/live-buddy';
+      a.target = '_blank';
+      a.rel = 'noreferrer';
+      a.textContent = '访问 GitHub 下载';
+      a.style.cssText = `color:${uiTheme.info};text-decoration:none;cursor:pointer;font-weight:600;`;
+      a.addEventListener('mouseenter', () => { a.style.textDecoration = 'underline'; });
+      a.addEventListener('mouseleave', () => { a.style.textDecoration = 'none'; });
+      buddyLink.replaceWith(a);
+    }
+
+    wrap.append(intro, buddy, plan);
     return wrap;
   }
 
